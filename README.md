@@ -6,7 +6,9 @@ Beautiful, lightweight product tours and onboarding for any web app: vanilla JS,
 [![bundle size](https://img.shields.io/badge/gzip-%3C%2015%20KB-brightgreen)](#bundle-size)
 [![license](https://img.shields.io/npm/l/guidemefast.svg)](LICENSE)
 
-![GuideMeFast highlighting a dashboard section with a tooltip](public/screenshot.png)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/eckopage/GuideMeFast/main/public/banner.png" width="640" alt="GuideMeFast: a product tour step highlighting the search field of a dashboard, with key facts: about 13 KB gzipped, no runtime dependencies, 8 languages with RTL, MIT license">
+</p>
 
 ## Features
 
