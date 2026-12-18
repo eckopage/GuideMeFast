@@ -48,6 +48,10 @@ const emitStyles = () => ({
     },
 });
 
+/** React entry points use hooks: mark them as client modules for React Server Components. */
+const entryBanner = (chunk) =>
+    chunk.isEntry && (chunk.name === 'index' || chunk.name === 'material-ui') ? `'use client';\n${banner}` : banner;
+
 const external = (id) =>
     /^(react|react-dom|@mui\/|@emotion\/)/.test(id) || id === 'react/jsx-runtime';
 
@@ -85,7 +89,7 @@ export default [
                 entryFileNames: '[name].esm.js',
                 chunkFileNames: 'shared/[name]-[hash].esm.js',
                 sourcemap: true,
-                banner,
+                banner: entryBanner,
             },
             {
                 dir: 'dist',
@@ -94,7 +98,7 @@ export default [
                 chunkFileNames: 'shared/[name]-[hash].cjs',
                 exports: 'named',
                 sourcemap: true,
-                banner,
+                banner: entryBanner,
             },
         ],
     },
