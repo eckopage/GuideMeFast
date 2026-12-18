@@ -37,13 +37,12 @@ npm run build
 ```
 
 This creates:
-- `dist/index.js` - CommonJS version
-- `dist/index.esm.js` - ES modules version
-- `dist/index.d.ts` - TypeScript definitions
-- `dist/material-ui.js` - Material-UI integration
-- `dist/vanilla.js` - Vanilla JavaScript version
-- `dist/guidemefast.min.js` - CDN-ready minified version
-- `dist/index.css` - Compiled styles
+- `dist/index.cjs` / `dist/index.esm.js` / `dist/index.d.ts` - engine and React bindings
+- `dist/vanilla.cjs` / `dist/vanilla.esm.js` / `dist/vanilla.d.ts` - engine only
+- `dist/material-ui.cjs` / `dist/material-ui.esm.js` / `dist/material-ui.d.ts` - Material-UI bindings
+- `dist/shared/` - code shared by the entry points
+- `dist/guidemefast.min.js` - CDN bundle (styles included)
+- `dist/styles.css` / `dist/styles.min.css` - default theme
 
 ### Build Verification
 ```bash
@@ -116,10 +115,10 @@ Once published to npm, your package is automatically available on UnPkg:
 ```html
 <!-- Latest version -->
 <script src="https://unpkg.com/guidemefast@latest/dist/guidemefast.min.js"></script>
-<link rel="stylesheet" href="https://unpkg.com/guidemefast@latest/dist/index.css">
+<link rel="stylesheet" href="https://unpkg.com/guidemefast@latest/dist/styles.css">
 
 <!-- Specific version -->
-<script src="https://unpkg.com/guidemefast@1.0.0/dist/guidemefast.min.js"></script>
+<script src="https://unpkg.com/guidemefast@5.0.0/dist/guidemefast.min.js"></script>
 ```
 
 ### 2. jsDelivr (Automatic)
@@ -127,15 +126,15 @@ Also automatically available on jsDelivr:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/guidemefast@latest/dist/guidemefast.min.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/guidemefast@latest/dist/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/guidemefast@latest/dist/styles.css">
 ```
 
 ### 3. Custom CDN Setup
 For your own CDN, upload these files:
 - `dist/guidemefast.min.js`
-- `dist/index.css`
+- `dist/styles.css`
 - `dist/guidemefast.min.js.map`
-- `dist/index.css.map`
+- `dist/styles.min.css`
 
 ## 🔄 GitHub Actions CI/CD
 
@@ -232,7 +231,7 @@ curl -I https://unpkg.com/guidemefast@latest/dist/guidemefast.min.js
 ### Local Testing
 ```bash
 # Test as CommonJS module
-node -e "const gmf = require('./dist/index.js'); console.log(gmf);"
+node -e "const gmf = require('./dist/index.cjs'); console.log(gmf);"
 
 # Test as ES module
 node --input-type=module -e "import gmf from './dist/index.esm.js'; console.log(gmf);"

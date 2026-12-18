@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GuideMeFast demo</title>
+    <style>
+        :root {
+            --bg: #f6f7fb;
+            --panel: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --line: #e7e9f0;
+            --accent: #4f46e5;
+            --accent-soft: #eef2ff;
+            --good: #059669;
+            --bad: #e11d48;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            color: var(--text);
+            background: var(--bg);
+        }
+        [data-mode="dark"] {
+            --bg: #0b1020;
+            --panel: #111827;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --line: #1f2937;
+            --accent-soft: #1e1b4b;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--text); }
+        button, select, input { font: inherit; }
+
+        .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+        .sidebar { padding: 20px 14px; border-right: 1px solid var(--line); background: var(--panel); }
+        .brand { display: flex; align-items: center; gap: 10px; padding: 6px 10px 22px; font-weight: 700; font-size: 17px; }
+        .brand-mark { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #6366f1, #a855f7); display: grid; place-items: center; color: #fff; font-size: 15px; }
+        .nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+        .nav a.active { background: var(--accent-soft); color: var(--accent); }
+        .nav a span { width: 18px; text-align: center; }
+        .sidebar-card { margin-top: 28px; padding: 14px; border-radius: 12px; background: var(--accent-soft); font-size: 13px; color: var(--muted); }
+        .sidebar-card strong { display: block; color: var(--text); margin-bottom: 4px; }
+
+        .main { padding: 18px 28px 40px; min-width: 0; }
+        .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+        .search { flex: 1; max-width: 420px; display: flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); color: var(--muted); font-size: 14px; }
+        .search input { border: 0; outline: 0; background: transparent; color: var(--text); width: 100%; }
+        .spacer { flex: 1; }
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font-weight: 600; font-size: 14px; cursor: pointer; }
+        .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #f59e0b, #ef4444); display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px; }
+
+        h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+        .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+        .header-row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 26px; }
+
+        .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+        .card { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+        .kpi-label { color: var(--muted); font-size: 13px; font-weight: 500; }
+        .kpi-value { margin-top: 6px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+        .kpi-delta { margin-top: 4px; font-size: 13px; font-weight: 600; }
+        .up { color: var(--good); } .down { color: var(--bad); }
+
+        .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+        .card h2 { margin: 0 0 14px; font-size: 15px; }
+        .chart { width: 100%; height: 220px; }
+        .list { margin: 0; padding: 0; list-style: none; }
+        .list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+        .list li:first-child { border-top: 0; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; }
+        .list .meta { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+        .playground { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; padding: 14px 18px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); font-size: 13px; }
+        .playground label { display: inline-flex; align-items: center; gap: 6px; }
+        .playground select, .playground input[type="color"] { padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
+        .playground input[type="color"] { width: 38px; height: 32px; padding: 2px; }
+
+        @media (max-width: 900px) {
+            .app { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .grid { grid-template-columns: 1fr; }
+            .main { padding: 14px; }
+            .search { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand" id="brand"><div class="brand-mark">◆</div>Lumen</div>
+        <nav class="nav" id="navigation">
+            <a href="#" class="active"><span>▦</span>Overview</a>
+            <a href="#"><span>↗</span>Reports</a>
+            <a href="#"><span>◎</span>Audience</a>
+            <a href="#"><span>⚑</span>Goals</a>
+            <a href="#"><span>⚙</span>Settings</a>
+        </nav>
+        <div class="sidebar-card"><strong>Pro tip</strong>Press <b>→</b> and <b>←</b> to move through the tour.</div>
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <label class="search" id="search">🔍 <input type="search" placeholder="Search reports, people, goals…" aria-label="Search"></label>
+            <div class="spacer"></div>
+            <button class="btn" id="start-tour" type="button">✨ Take the tour</button>
+            <div class="avatar" id="profile" aria-label="Profile">AK</div>
+        </div>
+
+        <div class="header-row">
+            <div>
+                <h1>Good morning 👋</h1>
+                <p class="subtitle">Here is what happened across your workspace this week.</p>
+            </div>
+            <div class="spacer"></div>
+            <button class="btn btn-primary" id="new-report" type="button">＋ New report</button>
+        </div>
+
+        <section class="kpis" id="kpis">
+            <div class="card" id="kpi-revenue"><div class="kpi-label">Revenue</div><div class="kpi-value">$48.2k</div><div class="kpi-delta up">▲ 12.4% vs last week</div></div>
+            <div class="card"><div class="kpi-label">Active users</div><div class="kpi-value">8,941</div><div class="kpi-delta up">▲ 4.1%</div></div>
+            <div class="card"><div class="kpi-label">Conversion</div><div class="kpi-value">3.6%</div><div class="kpi-delta down">▼ 0.3%</div></div>
+            <div class="card"><div class="kpi-label">Avg. session</div><div class="kpi-value">4m 12s</div><div class="kpi-delta up">▲ 9s</div></div>
+        </section>
+
+        <section class="grid">
+            <div class="card" id="chart-card">
+                <h2>Weekly traffic</h2>
+                <svg class="chart" viewBox="0 0 600 220" preserveAspectRatio="none" role="img" aria-label="Traffic chart">
+                    <defs>
+                        <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
+                            <stop offset="0" stop-color="#6366f1" stop-opacity="0.35"/>
+                            <stop offset="1" stop-color="#6366f1" stop-opacity="0"/>
+                        </linearGradient>
+                    </defs>
+                    <g stroke="currentColor" stroke-opacity="0.08">
+                        <line x1="0" x2="600" y1="55" y2="55"/><line x1="0" x2="600" y1="110" y2="110"/><line x1="0" x2="600" y1="165" y2="165"/>
+                    </g>
+                    <path d="M0,170 C50,150 80,160 120,130 S200,90 240,110 S320,60 360,70 S440,40 480,55 S560,20 600,30 L600,220 L0,220 Z" fill="url(#fill)"/>
+                    <path d="M0,170 C50,150 80,160 120,130 S200,90 240,110 S320,60 360,70 S440,40 480,55 S560,20 600,30" fill="none" stroke="#6366f1" stroke-width="3"/>
+                    <path d="M0,190 C60,185 100,180 140,170 S220,160 260,150 S340,140 380,130 S460,120 500,112 S570,100 600,95" fill="none" stroke="#a855f7" stroke-width="2" stroke-dasharray="6 6"/>
+                </svg>
+            </div>
+            <div class="card" id="activity">
+                <h2>Recent activity</h2>
+                <ul class="list">
+                    <li><span class="dot" style="background:#6366f1"></span>Q4 report shared<span class="meta">2m</span></li>
+                    <li><span class="dot" style="background:#059669"></span>Goal “Trials” reached<span class="meta">1h</span></li>
+                    <li><span class="dot" style="background:#f59e0b"></span>3 new teammates<span class="meta">3h</span></li>
+                    <li><span class="dot" style="background:#e11d48"></span>Churn alert resolved<span class="meta">1d</span></li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="playground" id="playground" aria-label="Tour options">
+            <strong>Playground</strong>
+            <label>Theme
+                <select id="theme" data-testid="theme">
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                    <option value="auto">Auto</option>
+                    <option value="material">Material</option>
+                </select>
+            </label>
+            <label>Language
+                <select id="locale" data-testid="locale">
+                    <option value="en">English</option>
+                    <option value="pl">Polski</option>
+                    <option value="de">Deutsch</option>
+                    <option value="fr">Français</option>
+                    <option value="es">Español</option>
+                    <option value="ar">العربية (RTL)</option>
+                </select>
+            </label>
+            <label>Template
+                <select id="template" data-testid="template">
+                    <option value="default">Default</option>
+                    <option value="minimal">Custom (renderTooltip)</option>
+                </select>
+            </label>
+            <label>Primary <input type="color" id="primary" value="#4f46e5" aria-label="Primary colour"></label>
+        </section>
+    </main>
+</div>
+
+<script src="../dist/guidemefast.min.js"></script>
+<script>
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+
+        var steps = [
+            {
+                title: 'Welcome to Lumen 👋',
+                content: 'Take a 30-second tour of your new dashboard. Use <kbd>→</kbd> / <kbd>←</kbd> or the buttons below.',
+            },
+            {
+                target: '#search',
+                title: 'Find anything',
+                content: 'Search across reports, people and goals from one place.',
+                placement: 'bottom',
+            },
+            {
+                target: '#kpis',
+                title: 'Your key numbers',
+                content: 'Revenue, users and conversion at a glance, compared with last week.',
+                placement: 'bottom',
+            },
+            {
+                target: '#chart-card',
+                title: 'Spot the trend',
+                content: 'Hover the chart to compare this week (solid) with last week (dashed).',
+                placement: 'right',
+            },
+            {
+                target: '#new-report',
+                title: 'Create a report',
+                content: 'Build a report in a few clicks and share it with your team.',
+                placement: 'left',
+            },
+            {
+                target: '#playground',
+                title: 'Make it yours',
+                content: 'Switch theme, language, template and brand colour, then restart the tour.',
+                placement: 'top',
+            },
+        ];
+
+        var minimalTemplate = function (ctx) {
+            var e = ctx.escapeHtml;
+            return (
+                '<div style="display:flex;gap:12px;align-items:flex-start">' +
+                '<div style="flex:none;width:34px;height:34px;border-radius:50%;background:var(--gmf-primary);color:var(--gmf-primary-contrast);display:grid;place-items:center;font-weight:700">' +
+                (ctx.stepIndex + 1) +
+                '</div><div style="min-width:0">' +
+                (ctx.title ? '<h3 class="guidemefast-title">' + e(ctx.title) + '</h3>' : '') +
+                '<div class="guidemefast-body">' + ctx.content + '</div></div></div>' +
+                '<div class="guidemefast-navigation">' +
+                '<button type="button" class="guidemefast-btn guidemefast-btn-ghost" data-gmf-action="close">' + e(ctx.texts.close) + '</button>' +
+                (ctx.isFirst ? '' : '<button type="button" class="guidemefast-btn guidemefast-btn-secondary" data-gmf-action="prev">←</button>') +
+                '<button type="button" class="guidemefast-btn guidemefast-btn-primary" data-gmf-action="next">' +
+                e(ctx.isLast ? ctx.texts.finish : ctx.texts.next) + '</button></div>'
+            );
+        };
+
+        function buildConfig() {
+            var theme = $('theme').value;
+            document.documentElement.setAttribute('data-mode', theme === 'dark' ? 'dark' : 'light');
+            return {
+                steps: steps,
+                theme: theme,
+                locale: $('locale').value,
+                renderTooltip: $('template').value === 'minimal' ? minimalTemplate : undefined,
+                cssVariables: { '--gmf-primary': $('primary').value },
+                closeOnClickOutside: true,
+                onClose: function (reason) {
+                    document.body.setAttribute('data-last-close', reason);
+                },
+            };
+        }
+
+        var tour = new GuideMeFast(buildConfig());
+        window.demoTour = tour;
+
+        $('start-tour').addEventListener('click', function () {
+            tour.destroy();
+            tour = new GuideMeFast(buildConfig());
+            window.demoTour = tour;
+            tour.start();
+        });
+
+        ['theme', 'locale', 'template', 'primary'].forEach(function (id) {
+            $(id).addEventListener('change', function () {
+                var config = buildConfig();
+                if (tour.isActive) {
+                    tour.updateConfig(config);
+                } else {
+                    tour = new GuideMeFast(config);
+                    window.demoTour = tour;
+                }
+            });
+        });
+
+        if (/[?&]autostart\b/.test(location.search)) {
+            tour.start(Number((location.search.match(/[?&]step=(\d+)/) || [])[1] || 0));
+        }
+    })();
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@ on:
       - 'LICENSE'
   pull_request:
     branches: [ main, master ]
-    types: [ closed ]
+    types: [ opened, synchronize, reopened, closed ]
 
 jobs:
   version-and-release:
@@ -34,7 +34,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           registry-url: 'https://registry.npmjs.org'
           cache: 'npm'
 
@@ -136,10 +136,16 @@ jobs:
         run: |
           echo "Verifying build output..."
           REQUIRED_FILES=(
-            "dist/index.js"
+            "dist/index.cjs"
             "dist/index.esm.js"
             "dist/index.d.ts"
-            "dist/vanilla.js"
+            "dist/vanilla.cjs"
+            "dist/vanilla.esm.js"
+            "dist/vanilla.d.ts"
+            "dist/material-ui.cjs"
+            "dist/material-ui.esm.js"
+            "dist/material-ui.d.ts"
+            "dist/styles.css"
             "dist/guidemefast.min.js"
           )
           
@@ -393,7 +399,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -411,14 +417,29 @@ jobs:
       - name: Build package
         run: npm run build
 
+      - name: Check bundle size
+        run: npm run size
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Run end-to-end tests (Chromium, Firefox, WebKit)
+        run: npm run test:e2e
+
       - name: Verify build output
         run: |
           echo "Verifying build output..."
           REQUIRED_FILES=(
-            "dist/index.js"
+            "dist/index.cjs"
             "dist/index.esm.js"
             "dist/index.d.ts"
-            "dist/vanilla.js"
+            "dist/vanilla.cjs"
+            "dist/vanilla.esm.js"
+            "dist/vanilla.d.ts"
+            "dist/material-ui.cjs"
+            "dist/material-ui.esm.js"
+            "dist/material-ui.d.ts"
+            "dist/styles.css"
             "dist/guidemefast.min.js"
           )
           

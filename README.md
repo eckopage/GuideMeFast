@@ -1,644 +1,439 @@
-# 🚀 GuideMeFast
+# GuideMeFast
 
-Beautiful, lightweight library for creating interactive guided tours in web applications. A modern, feature-rich alternative to Intro.js with full React and Material-UI support.
+Beautiful, lightweight product tours and onboarding for any web app: vanilla JS, React and Material-UI.
 
-[![npm version](https://badge.fury.io/js/guidemefast.svg)](https://badge.fury.io/js/guidemefast)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![TypeScript](https://img.shields.io/badge/%3C%2F%3E-TypeScript-%230074c1.svg)](http://www.typescriptlang.org/)
-[![CI/CD](https://github.com/eckopage/guidemefast/actions/workflows/version-and-release.yml/badge.svg)](https://github.com/eckopage/guidemefast/actions)
+[![npm](https://img.shields.io/npm/v/guidemefast.svg)](https://www.npmjs.com/package/guidemefast)
+[![bundle size](https://img.shields.io/badge/gzip-%3C%2015%20KB-brightgreen)](#bundle-size)
+[![license](https://img.shields.io/npm/l/guidemefast.svg)](LICENSE)
 
-<p align="center">
-    <img src="public/image1.png" alt="GuideMeFast Demo" style="width:500px;"/>
-</p>
+![GuideMeFast highlighting a dashboard section with a tooltip](public/screenshot.png)
 
-## ✨ Features
+## Features
 
-- 🎨 **Beautiful UI** - Modern, clean design with smooth animations
-- ⚛️ **React Support** - First-class React hooks and components
-- 🎭 **Material-UI Integration** - Native Material-UI components
-- 🌟 **Vanilla JS** - Works without any framework
-- 📱 **Responsive** - Mobile-friendly and touch-optimized
-- 🎯 **TypeScript** - Full type safety and IntelliSense
-- 🎪 **Customizable** - Extensive theming and styling options
-- ♿ **Accessible** - WCAG 2.1 AA compliant with keyboard navigation
-- 📦 **Lightweight** - Under 15KB gzipped
-- 🚀 **Performance** - Optimized for smooth 60fps animations
+- **Polished UI**: spotlight with a soft cut-out, smooth step transitions and an arrow that always points at the target.
+- **Vanilla JS**: one framework-free engine; also available as a single CDN script.
+- **React**: a declarative `<GuideMeFast />` component and hooks, safe under StrictMode and SSR.
+- **Material-UI**: a spotlight tour styled from your MUI theme, or a native MUI `Dialog`.
+- **Smart positioning**: flips to the side with room, stays inside the viewport and follows scrolling, resizing and layout changes.
+- **Customizable**: themes (`light`, `dark`, `auto`, `material`), CSS variables, custom classes and styles, or your own tooltip template.
+- **Responsive**: mobile layout, touch-sized buttons, `visualViewport` aware.
+- **Accessible**: dialog semantics, focus trap and focus restore, screen reader announcements, keyboard navigation, reduced motion and forced colors support.
+- **i18n**: 8 bundled languages, custom texts per tour or step, automatic right-to-left layout.
+- **TypeScript**: fully typed API.
+- **Lightweight**: the all-in-one CDN bundle, JavaScript and CSS together, is under 15 KB gzipped, with no runtime dependencies.
+- **Optional AI helpers**: personalize steps, reorder a tour or draft steps through your own backend.
 
-## 🆕 New Enhanced Features
+Tested in Chrome, Edge, Opera (Chromium), Firefox and Safari (WebKit), on desktop and mobile.
 
-### 🌍 Multi-language Support (i18n)
-- **5 Built-in Languages**: English, Polish, Spanish, French, German
-- **Easy Custom Translations**: Add your own languages effortlessly
-- **Template System**: Dynamic text with placeholders like `"{current} of {total}"`
-- **RTL Support**: Full right-to-left language compatibility
+## Contents
 
-### 📝 Complete Text Customization
-- **Global Overrides**: Change any button/text globally via `customTexts`
-- **Step-level Overrides**: Different text per step via `step.customTexts`
-- **Dynamic Content**: Functions that receive translations for context-aware text
-- **Accessibility Texts**: Custom ARIA labels and screen reader content
+- [Installation](#installation)
+- [Quick start](#quick-start): [vanilla JS](#vanilla-js), [CDN](#cdn), [React](#react), [Material-UI](#material-ui)
+- [Steps](#steps)
+- [Configuration](#configuration)
+- [Instance API](#instance-api)
+- [Customizing the look](#customizing-the-look)
+- [Languages](#languages)
+- [Keyboard](#keyboard)
+- [Accessibility](#accessibility)
+- [AI helpers](#ai-helpers)
+- [Framework notes](#framework-notes)
+- [Browser support](#browser-support)
+- [Migrating from v4](#migrating-from-v4)
+- [Development](#development)
 
-### ⌨️ Advanced Keyboard Support
-- **Full Navigation**: Arrow keys, Space, Enter, Escape, Backspace
-- **Custom Shortcuts**: Define your own key combinations
-- **Accessibility**: Focus management and screen reader integration
-- **Visual Indicators**: Keyboard shortcut hints and help system
-
-### 🤖 AI Integration
-- **Content Personalization**: AI adapts step content based on user profile
-- **Flow Optimization**: AI reorders steps based on user behavior patterns
-- **Auto-generation**: AI creates tour steps by analyzing page elements
-- **Real-time Learning**: Users can personalize content during the tour
-
-## 🚀 Quick Start
-
-### Installation
+## Installation
 
 ```bash
 npm install guidemefast
-# or
-yarn add guidemefast
-# or
-pnpm add guidemefast
 ```
 
-### React Usage with Enhanced Features
+React and Material-UI are optional peer dependencies: install them only if you use those bindings.
 
-```jsx
-import React from 'react';
-import { useEnhancedGuideMeFast } from 'guidemefast';
-import 'guidemefast/dist/styles.css';
+| Import | Contents | Needs |
+| --- | --- | --- |
+| `guidemefast` | Engine and React bindings | `react`, `react-dom` |
+| `guidemefast/vanilla` | Engine only | nothing |
+| `guidemefast/material-ui` | Material-UI components | `@mui/material` v5+, `@emotion/react`, `@emotion/styled` |
+| `guidemefast/styles.css` | Default theme | nothing |
 
-function App() {
-  const tourConfig = {
-    // Multi-language support
-    locale: 'en', // or 'pl', 'es', 'fr', 'de'
-    
-    // Keyboard shortcuts
-    keyboard: {
-      enabled: true,
-      shortcuts: {
-        next: ['arrowright', 'space'],
-        previous: ['arrowleft'],
-        skip: ['s'],
-        close: ['escape']
-      }
-    },
-    
-    // AI personalization (optional)
-    ai: {
-      enabled: true,
-      features: {
-        personalizeContent: true
-      },
-      onAIRequest: async (prompt, context) => {
-        // Your AI integration (OpenAI, Anthropic, etc.)
-        const response = await fetch('/api/ai/personalize', {
-          method: 'POST',
-          body: JSON.stringify({ prompt, context })
-        });
-        return await response.text();
-      }
-    },
-    
-    // Global text customization
-    customTexts: {
-      next: 'Continue',
-      skip: 'Skip Tour',
-      finish: 'Complete'
-    },
-    
+## Quick start
+
+### Vanilla JS
+
+```js
+import GuideMeFast from 'guidemefast/vanilla';
+import 'guidemefast/styles.css';
+
+const tour = new GuideMeFast({
     steps: [
-      {
-        target: '#welcome-button',
-        title: 'Welcome! 👋',
-        content: 'This is your main dashboard. Click here to get started.',
-        placement: 'bottom',
-        
-        // Step-level text override
-        customTexts: {
-          next: 'Show me more'
-        },
-        
-        // AI context
-        aiContext: {
-          userRole: 'developer',
-          difficulty: 'beginner',
-          personalizable: true
-        }
-      },
-      {
-        target: '#profile-menu',
-        // Dynamic content with translations
-        title: (translations) => `${translations.next} Step`,
-        content: 'Manage your profile and preferences from here.',
-        placement: 'left'
-      }
+        { title: 'Welcome!', content: 'Let us show you around.' },
+        { target: '#search', title: 'Search', content: 'Find anything from here.', placement: 'bottom' },
+        { target: '#new-report', title: 'Create', content: 'Start a new report.', placement: 'left' },
     ],
-    
-    onComplete: () => {
-      console.log('Tour completed!');
-    }
-  };
+    onComplete: () => localStorage.setItem('tour-done', '1'),
+});
 
-  const { 
-    startTour, 
-    personalizeCurrentStep,
-    setUserContext 
-  } = useEnhancedGuideMeFast(tourConfig);
-
-  // Set user context for AI personalization
-  React.useEffect(() => {
-    setUserContext({
-      role: 'developer',
-      experience: 'intermediate',
-      preferences: { theme: 'dark' }
-    });
-  }, []);
-
-  return (
-    <div>
-      <button id="welcome-button" onClick={startTour}>
-        Start Tour
-      </button>
-      <div id="profile-menu">Profile</div>
-    </div>
-  );
-}
+document.querySelector('#help').addEventListener('click', () => tour.start());
 ```
 
-### Vanilla JavaScript with Enhanced Features
+### CDN
+
+The CDN build injects its styles itself and exposes `window.GuideMeFast`.
 
 ```html
-<!DOCTYPE html>
-<html>
-<head>
-  <link rel="stylesheet" href="https://unpkg.com/guidemefast@latest/dist/styles.css">
-</head>
-<body>
-  <button id="start-tour">Start Tour</button>
-  <div id="feature-1">Feature 1</div>
-  <div id="feature-2">Feature 2</div>
-
-  <script src="https://unpkg.com/guidemefast@latest/dist/vanilla.js"></script>
-  <script>
+<script src="https://unpkg.com/guidemefast@5/dist/guidemefast.min.js"></script>
+<script>
     const tour = new GuideMeFast({
-      locale: 'en', // Multi-language support
-      
-      keyboard: {
-        enabled: true,
-        shortcuts: {
-          next: ['arrowright', 'space'],
-          previous: ['arrowleft'],
-          skip: ['s'],
-          close: ['escape']
-        }
-      },
-      
-      customTexts: {
-        next: 'Next Step',
-        previous: 'Go Back',
-        skip: 'Skip Tutorial',
-        finish: 'Done'
-      },
-      
-      steps: [
-        {
-          target: '#feature-1',
-          title: 'Amazing Feature',
-          content: 'This feature will help you be more productive!',
-          placement: 'right',
-          customTexts: {
-            next: 'Show next feature'
-          }
-        },
-        {
-          target: '#feature-2',
-          title: 'Another Feature',
-          content: 'And this one is even cooler!',
-          placement: 'top'
-        }
-      ]
+        steps: [{ target: '#search', title: 'Search', content: 'Find anything from here.' }],
     });
-
-    document.getElementById('start-tour').addEventListener('click', () => {
-      tour.start();
-    });
-  </script>
-</body>
-</html>
+    tour.start();
+</script>
 ```
 
-## 📖 Enhanced API Reference
+Tours can also be declared in HTML. The tour starts when the trigger is clicked, or straight away when there is no trigger:
 
-### TourConfig Interface
-
-```typescript
-interface TourConfig {
-  steps: TourStep[];
-  onComplete?: () => void;
-  onSkip?: () => void;
-  
-  // Multi-language support
-  locale?: string;                      // Default: 'en'
-  translations?: TourTranslations;      // Custom translations
-  customTexts?: {                       // Global text overrides
-    next?: string;
-    previous?: string;
-    skip?: string;
-    finish?: string;
-    close?: string;
-    loading?: string;
-  };
-  
-  // AI Configuration
-  ai?: {
-    enabled: boolean;
-    apiKey?: string;
-    provider?: 'openai' | 'anthropic' | 'custom';
-    features?: {
-      personalizeContent?: boolean;
-      optimizeFlow?: boolean;
-      generateSteps?: boolean;
-    };
-    customEndpoint?: string;
-    onAIRequest?: (prompt: string, context: any) => Promise<string>;
-  };
-  
-  // Keyboard Support
-  keyboard?: {
-    enabled: boolean;                    // Default: true
-    shortcuts?: {
-      next: string[];                    // Default: ['arrowright', 'space', 'enter']
-      previous: string[];                // Default: ['arrowleft', 'backspace']
-      skip: string[];                    // Default: ['ctrl+s', 'alt+s']
-      close: string[];                   // Default: ['escape', 'ctrl+c']
-      finish: string[];                  // Default: ['ctrl+enter', 'alt+enter']
-    };
-    preventDefaults?: boolean;
-  };
-  
-  // Visual settings
-  theme?: 'light' | 'dark' | 'material';
-  showProgress?: boolean;
-  showStepNumbers?: boolean;
-  backdropOpacity?: number;
-  highlightPadding?: number;
-  scrollBehavior?: 'smooth' | 'auto';
-  zIndex?: number;
-  closeOnEscape?: boolean;
-  closeOnClickOutside?: boolean;
-  customStyles?: {
-    tooltip?: React.CSSProperties;
-    backdrop?: React.CSSProperties;
-    highlight?: React.CSSProperties;
-  };
-}
+```html
+<button id="help">Help</button>
+<div
+    data-guidemefast-auto
+    data-guidemefast-trigger="#help"
+    data-guidemefast-config='{"steps": [{"target": "#search", "content": "Search here"}]}'
+></div>
 ```
 
-### TourStep Interface
+### React
 
-```typescript
-interface TourStep {
-  target: string;
-  title: string | ((translations: TourTranslations[string]) => string);
-  content: string | ((translations: TourTranslations[string]) => string);
-  placement?: 'top' | 'bottom' | 'left' | 'right';
-  
-  // Step-level text customization
-  customTexts?: {
-    next?: string;
-    previous?: string;
-    skip?: string;
-    finish?: string;
-  };
-  
-  // AI context
-  aiContext?: {
-    userRole?: string;
-    difficulty?: 'beginner' | 'intermediate' | 'advanced';
-    importance?: 'low' | 'medium' | 'high';
-    personalizable?: boolean;
-  };
-  
-  showSkip?: boolean;
-  showPrev?: boolean;
-  showNext?: boolean;
-  onNext?: () => void | Promise<void>;
-  onPrev?: () => void | Promise<void>;
-  onSkip?: () => void | Promise<void>;
-  customClass?: string;
-  offset?: { x: number; y: number };
-}
-```
+```tsx
+import { useState } from 'react';
+import { GuideMeFast, type TourConfig } from 'guidemefast';
+import 'guidemefast/styles.css';
 
-## 🌍 Available Languages
-
-Built-in translations for:
-- **en** - English
-- **pl** - Polski (Polish)
-- **es** - Español (Spanish)
-- **fr** - Français (French)
-- **de** - Deutsch (German)
-
-### Adding Custom Languages
-
-```typescript
-const tourConfig = {
-  locale: 'it',
-  translations: {
-    it: {
-      next: 'Avanti',
-      previous: 'Indietro',
-      skip: 'Salta il tour',
-      finish: 'Fine',
-      close: 'Chiudi',
-      loading: 'Caricamento...',
-      stepCounter: '{current} di {total}',
-      progressAriaLabel: 'Progresso: passo {current} di {total}',
-      closeAriaLabel: 'Chiudi il tour',
-      tooltipAriaLabel: 'Passo {current}: {title}',
-      highlightAriaLabel: 'Elemento evidenziato',
-      aiSuggestionLoading: 'AI sta personalizzando...',
-      aiSuggestionError: 'Errore',
-      aiPersonalizeButton: 'Personalizza',
-      aiOptimizeButton: 'Ottimizza'
-    }
-  }
+const tour: TourConfig = {
+    steps: [
+        { target: '#search', title: 'Search', content: 'Find anything from here.' },
+        { target: '#profile', title: 'Your profile', content: 'Settings live here.' },
+    ],
 };
-```
 
-## ⌨️ Keyboard Shortcuts
-
-### Default Shortcuts
-
-| Action | Keys |
-|--------|------|
-| Next step | `→`, `Space`, `Enter` |
-| Previous step | `←`, `Backspace` |
-| Skip tour | `Ctrl+S`, `Alt+S` |
-| Close | `Escape`, `Ctrl+C` |
-| Finish | `Ctrl+Enter`, `Alt+Enter` |
-
-### Custom Shortcuts
-
-```typescript
-keyboard: {
-  enabled: true,
-  shortcuts: {
-    next: ['n', 'space'],
-    previous: ['p'],
-    skip: ['s'],
-    close: ['q', 'escape'],
-    finish: ['f']
-  },
-  preventDefaults: true
+export function App() {
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <button onClick={() => setOpen(true)}>Take the tour</button>
+            <GuideMeFast isOpen={open} config={tour} onClose={() => setOpen(false)} />
+        </>
+    );
 }
 ```
 
-## 🤖 AI Integration Examples
+`onClose(reason)` is called whenever the tour closes itself. `reason` is one of `complete`, `skip`, `close`, `escape` or `backdrop`. The component renders nothing in your tree; the overlay is appended to `document.body`.
 
-### OpenAI Integration
+Hooks:
 
-```typescript
-ai: {
-  enabled: true,
-  provider: 'openai',
-  apiKey: 'sk-...',
-  features: {
-    personalizeContent: true,
-    optimizeFlow: true
-  },
-  onAIRequest: async (prompt, context) => {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': 'Bearer sk-...',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: 'gpt-4',
-        messages: [
-          { role: 'system', content: 'You are a UX expert.' },
-          { role: 'user', content: prompt }
-        ]
-      })
-    });
-    
-    const data = await response.json();
-    return data.choices[0].message.content;
-  }
+```tsx
+import { useGuideMeFast, useEnhancedGuideMeFast } from 'guidemefast';
+
+// State plus a ready-made element.
+const { startTour, endTour, isOpen, TourComponent } = useGuideMeFast(tour);
+
+// Imperative control with React state.
+const { startTour, next, prev, goToStep, currentStep, isOpen, tourInstance } = useEnhancedGuideMeFast(tour);
+```
+
+Changes to `config` are applied to a running tour, and callbacks always see your latest props.
+
+### Material-UI
+
+```tsx
+import { MaterialUITour } from 'guidemefast/material-ui';
+import 'guidemefast/styles.css'; // only needed for variant="overlay"
+
+<MaterialUITour isOpen={open} config={tour} onClose={() => setOpen(false)} />;
+```
+
+- `variant="overlay"` (default): the spotlight tour, styled from your MUI theme (primary color, paper, text, typography and shape).
+- `variant="dialog"`: a centered MUI `Dialog` that scrolls each target into view.
+
+`useMaterialUITour(config, variant)` and the presentational `MaterialUITourStep` are also exported.
+
+## Steps
+
+```ts
+interface TourStep {
+    target?: string | Element | (() => Element | null); // omitted or not found → centered step
+    title?: string | ((texts: TourTexts) => string);     // plain text
+    content: string | ((texts: TourTexts) => string);    // HTML
+    placement?: 'top' | 'bottom' | 'left' | 'right' | 'center' | 'auto'; // default 'auto'
+    offset?: { x: number; y: number };
+    customClass?: string;
+    customTexts?: { next?: string; previous?: string; skip?: string; finish?: string };
+    showSkip?: boolean;
+    showPrev?: boolean;
+    showNext?: boolean;
+    onNext?: () => void | Promise<void>;  // awaited; throw or reject to stay on the step
+    onPrev?: () => void | Promise<void>;
+    onSkip?: () => void | Promise<void>;
+    onShow?: () => void;                   // after the step is rendered
+    aiContext?: { personalizable?: boolean; importance?: 'low' | 'medium' | 'high'; /* … */ };
 }
 ```
 
-### Real-time Personalization
+> `content` is inserted as HTML. Do not pass unsanitized user input. `title` is always escaped.
 
-```typescript
-const { personalizeCurrentStep } = useEnhancedGuideMeFast(config);
+While an async `onNext` runs, the buttons are disabled and the Next button shows a spinner. This is useful when a step has to open a menu or load data first:
 
-// In your UI
-<button onClick={personalizeCurrentStep}>
-  Personalize with AI
-</button>
+```js
+{
+    target: '#settings-panel',
+    content: 'All your preferences live here.',
+    onNext: async () => {
+        document.querySelector('#open-settings').click();
+        await new Promise((resolve) => setTimeout(resolve, 300));
+    },
+}
 ```
 
-### Auto-generate Tour Steps
+## Configuration
 
-```typescript
-const { generateTourFromPage } = useEnhancedGuideMeFast(config);
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `steps` | `TourStep[]` | (required) | Tour steps. |
+| `theme` | `'light' \| 'dark' \| 'auto' \| 'material'` | `'light'` | `auto` follows `prefers-color-scheme`. |
+| `locale` | `string` | `'en'` | See [Languages](#languages). |
+| `translations` | `Record<locale, Partial<TourTexts>>` | | Add or override languages. |
+| `customTexts` | `{ next, previous, skip, finish, close, loading }` | | Override texts for the whole tour. |
+| `dir` | `'ltr' \| 'rtl' \| 'auto'` | `'auto'` | `auto` follows `<html dir>`, then the locale. |
+| `showProgress` | `boolean` | `true` | Progress bar. |
+| `showStepNumbers` | `boolean` | `true` | “2 of 5” counter. |
+| `backdropOpacity` | `number` | `0.65` | Darkness of the backdrop. |
+| `highlightPadding` | `number` | `8` | Space around the highlighted element (px). |
+| `scrollBehavior` | `'smooth' \| 'auto'` | `'smooth'` | Scrolling to off-screen targets (`auto` with reduced motion). |
+| `zIndex` | `number` | `9999` | z-index of the overlay. |
+| `closeOnEscape` | `boolean` | `true` | Close with <kbd>Esc</kbd>. |
+| `closeOnClickOutside` | `boolean` | `false` | Close when the backdrop is clicked. |
+| `keyboard` | `KeyboardConfig` | `{ enabled: true }` | See [Keyboard](#keyboard). |
+| `className` | `string` | | Extra class on the overlay root. |
+| `cssVariables` | `Record<string, string>` | | CSS variables on the overlay root. |
+| `customStyles` | `{ tooltip?, backdrop?, highlight? }` | | Inline styles (React-style objects work). |
+| `renderTooltip` | `(ctx) => string \| HTMLElement` | | Replace the tooltip markup. |
+| `ai` | `AIConfig` | `{ enabled: false }` | See [AI helpers](#ai-helpers). |
+| `onStart` | `() => void` | | Tour started. |
+| `onStepChange` | `(index, step) => void` | | A step was shown. |
+| `onComplete` | `() => void` | | Finished on the last step. |
+| `onSkip` | `() => void` | | Skipped (when the step has no `onSkip`). |
+| `onClose` | `(reason) => void` | | Closed for any reason. |
 
-const newSteps = await generateTourFromPage({
-  includeSelectors: ['button', '.feature'],
-  excludeSelectors: ['.ad', '.banner'],
-  context: {
-    appType: 'dashboard',
-    userRole: 'admin'
-  },
-  autoPersonalize: true
-});
+## Instance API
+
+```ts
+const tour = new GuideMeFast(config);
+
+await tour.start(stepIndex?);   // open, optionally at a step
+await tour.next();              // completes on the last step
+await tour.prev();
+await tour.goToStep(index);
+await tour.skip();
+tour.complete();
+tour.close(reason?);            // reason is passed to onClose
+tour.destroy();                 // close and clean up
+tour.refresh();                 // re-measure after a layout change
+
+tour.addStep(step, index?);
+tour.removeStep(index);
+tour.updateConfig(partialConfig); // applies to a running tour
+
+tour.isActive;                  // boolean
+tour.currentStep;               // index
+tour.getCurrentStep();
+tour.getProgress();             // 0–100
+tour.isLastStep();
 ```
 
-## 🎨 Theming
+## Customizing the look
 
-### Built-in Themes
+### Themes and CSS variables
 
-- **Light** (default) - Clean, bright theme
-- **Dark** - Dark mode compatible
-- **Material** - Material Design inspired
-
-### Custom Styling
+Every color, size and timing is a CSS variable. Override them in CSS:
 
 ```css
-.guidemefast-tooltip {
-  --tooltip-bg: #ffffff;
-  --tooltip-border: #e2e8f0;
-  --primary-color: #3b82f6;
-  --text-color: #1f2937;
+.guidemefast-overlay {
+    --gmf-primary: #e11d48;
+    --gmf-radius: 6px;
 }
 ```
 
-## 📱 Mobile Optimization
+or per tour:
 
-Automatically adapts to mobile devices with:
-- Touch-friendly button sizes (44x44px minimum)
-- Responsive tooltip positioning
-- Improved readability on small screens
-- Optimized touch interactions
+```js
+new GuideMeFast({ steps, theme: 'dark', cssVariables: { '--gmf-primary': '#e11d48' } });
+```
 
-## ♿ Accessibility (WCAG 2.1 AA)
+| Variable | Default (light) | |
+| --- | --- | --- |
+| `--gmf-primary` / `--gmf-primary-hover` / `--gmf-primary-contrast` | `#4f46e5` / `#4338ca` / `#fff` | Brand color |
+| `--gmf-surface` / `--gmf-text` / `--gmf-text-muted` | `#fff` / `#0f172a` / `#64748b` | Tooltip |
+| `--gmf-border` / `--gmf-shadow` | | Tooltip edge |
+| `--gmf-secondary-bg` / `--gmf-secondary-hover` | | “Previous” button |
+| `--gmf-backdrop-color` | `15, 23, 42` | RGB triplet |
+| `--gmf-highlight-radius` / `--gmf-highlight-ring` | `12px` / white | Spotlight |
+| `--gmf-font` / `--gmf-font-size` / `--gmf-title-size` | system font / `14px` / `17px` | Type |
+| `--gmf-radius` / `--gmf-button-radius` | `16px` / `10px` | Corners |
+| `--gmf-max-width` / `--gmf-padding` / `--gmf-arrow-size` | `360px` / `20px` / `12px` | Size |
+| `--gmf-duration` / `--gmf-easing` | `280ms` / ease-out | Motion |
 
-- Full keyboard navigation support
-- ARIA labels and roles
-- Screen reader compatibility (NVDA, JAWS, VoiceOver tested)
-- High contrast mode support
-- Focus management
-- Reduced motion respect
+Every element has a stable `guidemefast-*` class (`-tooltip`, `-title`, `-body`, `-btn-primary`, `-progress-bar`, …) for deeper styling. `step.customClass` targets a single step.
 
-## 🧪 Testing
+### Custom template
 
-```javascript
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { useEnhancedGuideMeFast } from 'guidemefast';
+`renderTooltip` replaces the tooltip markup. Any element with `data-gmf-action="next|prev|skip|close"` becomes a working control, so keyboard support, focus trap and positioning keep working.
 
-test('tour with multi-language support', async () => {
-  const TestComponent = () => {
-    const { startTour, TourComponent } = useEnhancedGuideMeFast({
-      locale: 'pl',
-      translations: {
-        pl: { next: 'Dalej', previous: 'Wstecz' }
-      },
-      steps: [
-        { target: '#test', title: 'Test', content: 'Content' }
-      ]
-    });
-
-    return (
-      <div>
-        <button onClick={startTour}>Start</button>
-        <div id="test">Target</div>
-        {TourComponent}
-      </div>
-    );
-  };
-
-  render(<TestComponent />);
-  fireEvent.click(screen.getByText('Start'));
-  
-  await waitFor(() => {
-    expect(screen.getByText('Dalej')).toBeInTheDocument();
-  });
+```js
+new GuideMeFast({
+    steps,
+    renderTooltip: (ctx) => `
+        <h3 class="guidemefast-title">${ctx.escapeHtml(ctx.title)}</h3>
+        <div class="guidemefast-body">${ctx.content}</div>
+        <footer class="guidemefast-navigation">
+            <small>${ctx.stepIndex + 1} / ${ctx.totalSteps}</small>
+            ${ctx.isFirst ? '' : '<button class="guidemefast-btn guidemefast-btn-secondary" data-gmf-action="prev">Back</button>'}
+            <button class="guidemefast-btn guidemefast-btn-primary" data-gmf-action="next">
+                ${ctx.isLast ? ctx.texts.finish : ctx.texts.next}
+            </button>
+        </footer>`,
 });
 ```
 
-## 🔌 Framework Integrations
+`ctx` contains `step`, `stepIndex`, `totalSteps`, `isFirst`, `isLast`, `progress`, `title`, `content`, `texts` (translated and formatted) and `escapeHtml`. You can also return an `HTMLElement`.
 
-### Next.js
+## Languages
 
-```javascript
-// pages/_app.js
-import 'guidemefast/dist/styles.css';
+Bundled: English (`en`), Polish (`pl`), German (`de`), French (`fr`), Spanish (`es`), Italian (`it`), Portuguese (`pt`) and Arabic (`ar`, right-to-left). Regional codes fall back to the language (`pt-BR` → `pt`), and anything missing falls back to English.
 
-// components/Tour.js
-import dynamic from 'next/dynamic';
-
-const EnhancedGuideMeFast = dynamic(
-  () => import('guidemefast').then(mod => mod.useEnhancedGuideMeFast),
-  { ssr: false }
-);
+```js
+new GuideMeFast({
+    steps,
+    locale: 'cs',
+    translations: {
+        cs: { next: 'Další', previous: 'Zpět', skip: 'Přeskočit', finish: 'Hotovo', stepCounter: '{current} z {total}' },
+    },
+    customTexts: { skip: 'Maybe later' }, // whole tour
+});
 ```
 
-### Vue.js 3
+Step titles and content can be functions of the resolved texts: `title: (t) => t.next`.
 
-```javascript
-import { ref } from 'vue';
-import { GuideMeFast } from 'guidemefast/dist/vanilla';
+## Keyboard
 
-export default {
-  setup() {
-    const tour = new GuideMeFast({
-      locale: 'en',
-      keyboard: { enabled: true },
-      steps: [...]
-    });
-    
-    return {
-      startTour: () => tour.start()
-    };
-  }
-};
-```
+| Key | Action |
+| --- | --- |
+| <kbd>→</kbd>, <kbd>Enter</kbd>, <kbd>Space</kbd> | Next / finish |
+| <kbd>←</kbd> | Previous |
+| <kbd>Esc</kbd> | Close (`closeOnEscape`) |
+| <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | Move between the tooltip's buttons (focus is trapped) |
 
-### Angular
+Shortcuts are ignored while the user types in a field, and <kbd>Enter</kbd> on a focused button keeps its normal behavior.
 
-```typescript
-import { Injectable } from '@angular/core';
-import { GuideMeFast } from 'guidemefast/dist/vanilla';
-
-@Injectable({ providedIn: 'root' })
-export class TourService {
-  private tour: GuideMeFast;
-  
-  constructor() {
-    this.tour = new GuideMeFast({
-      locale: 'en',
-      keyboard: { enabled: true },
-      steps: [...]
-    });
-  }
-  
-  start() { this.tour.start(); }
+```js
+keyboard: {
+    enabled: true,
+    shortcuts: { next: ['ArrowRight', 'n'], previous: ['ArrowLeft', 'p'], skip: ['s'], finish: ['Ctrl+Enter'] },
+    preventDefaults: true,
 }
 ```
 
-## 🛠 Development
+## Accessibility
+
+- The tooltip is a `role="dialog"` with `aria-modal`, a descriptive label and `aria-describedby`.
+- Focus moves into the tour, stays there (also in Safari) and returns to the previously focused element on close.
+- Step changes are announced through a polite live region; the progress bar has `role="progressbar"`.
+- Respects `prefers-reduced-motion`, `forced-colors` and `prefers-color-scheme` (`theme: 'auto'`).
+- Touch targets grow to 44 px on coarse pointers.
+
+## AI helpers
+
+GuideMeFast never talks to an AI provider by itself and never needs a provider key in the browser. You choose how a prompt is answered:
+
+```js
+new GuideMeFast({
+    steps,
+    ai: {
+        enabled: true,
+        features: { personalizeContent: true, adaptToUser: false, optimizeFlow: false, generateSteps: false },
+        // Either: answer the prompt yourself (e.g. call your backend)…
+        onAIRequest: async (prompt, context) => {
+            const res = await fetch('/api/tour-ai', { method: 'POST', body: JSON.stringify({ prompt }) });
+            return res.text();
+        },
+        // …or let GuideMeFast POST { prompt, context } to your endpoint.
+        // customEndpoint: '/api/tour-ai',
+    },
+});
+```
+
+| Feature | What it does |
+| --- | --- |
+| `personalizeContent` | Shows a “Personalize with AI” button on steps with `aiContext.personalizable`. |
+| `adaptToUser` | Personalizes those steps automatically when they open. |
+| `optimizeFlow` | Lets the model reorder or drop steps on `start()`, based on `setUserBehavior(...)`. |
+| `generateSteps` | `await tour.generateTourFromPage()` drafts steps for the page's interactive elements. |
+
+Use `tour.setUserContext({ role: 'admin', experience: 'expert' })` to describe the user. Model output is shown as plain text, never as HTML, and failed or invalid replies leave the tour unchanged.
+
+## Framework notes
+
+- **Next.js / React Server Components**: the React entry points are marked `'use client'`; import them anywhere. Import the CSS in your root layout.
+- **SSR**: importing is safe on the server; `start()` does nothing outside the browser.
+- **Vue, Angular, Svelte, …**: use `guidemefast/vanilla`. Create the tour after mount and call `destroy()` on unmount.
+
+```js
+// Vue 3
+import GuideMeFast from 'guidemefast/vanilla';
+import 'guidemefast/styles.css';
+import { onMounted, onBeforeUnmount } from 'vue';
+
+let tour;
+onMounted(() => (tour = new GuideMeFast({ steps })));
+onBeforeUnmount(() => tour?.destroy());
+```
+
+## Browser support
+
+Chrome / Edge / Opera 80+, Firefox 78+, Safari 14+ (macOS and iOS). Every release runs end-to-end tests in Chromium, Firefox and WebKit, on desktop and mobile viewports.
+
+## Bundle size
+
+| File | gzip |
+| --- | --- |
+| `dist/guidemefast.min.js` (CDN, JS + CSS) | ≈ 13 KB |
+| `dist/styles.min.css` | ≈ 2.5 KB |
+
+`npm run size` checks the CDN bundle against a 15 KB budget.
+
+## Migrating from v4
+
+- Material-UI components moved to their own entry: `import { MaterialUITour } from 'guidemefast/material-ui'`. The main entry no longer requires `@mui/material`.
+- The vanilla build is now `guidemefast/vanilla` and is the same engine as everywhere else. `window.GuideMeFast` is only defined by the CDN script.
+- Import styles from `guidemefast/styles.css` (`guidemefast/dist/styles.css` still works).
+- `onClose` (component prop and config) receives the close reason.
+- `handleNext`, `handlePrev`, `handleSkip` and `handleClose` still work; prefer `next`, `prev`, `skip` and `close`.
+
+## Development
 
 ```bash
-git clone https://github.com/eckopage/guidemefast.git
-cd guidemefast
 npm install
-npm run dev
+npm run dev          # build and serve the demo at http://localhost:5173/examples/
+npm test             # unit tests (Jest)
+npm run test:e2e     # end-to-end tests (Playwright; run `npx playwright install` once)
+npm run lint
+npm run type-check
+npm run build
+npm run size         # gzip budget
+npm run screenshot   # regenerate public/screenshot.png
 ```
 
-### Building
+Work happens on `feature/*` branches with [Conventional Commits](https://www.conventionalcommits.org/). Merges to `main` are versioned and published to npm automatically.
 
-```bash
-npm run build          # Build all versions
-npm run build:watch    # Watch mode
-npm run type-check     # TypeScript check
-npm run lint           # ESLint
-npm run test           # Run tests
-```
+## License
 
-## 📄 License
-
-MIT © [Erwin Czerniawski](https://github.com/eckopage)
-
-### Development Process
-
-1. Fork the repository
-2. Create feature branch: `git checkout -b feature/amazing-feature`
-3. Make changes and add tests
-4. Run checks: `npm run lint && npm test`
-5. Commit: `git commit -m "feat: add amazing feature"`
-6. Push and create Pull Request
-
-## 📞 Support
-
-- 🐛 [Issue Tracker](https://github.com/eckopage/guidemefast/issues)
-`- 📧 [Email](mailto:erwinczerniawski@gmail.com)
-`- 📚 [NPM Package](https://www.npmjs.com/package/guidemefast)
-
-## 🗺 Roadmap
-
-- [x] Multi-language support (5 languages)
-- [x] Advanced keyboard navigation
-- [x] AI integration for personalization
-- [x] Complete text customization
-- [ ] Angular native components
-- [ ] Analytics integration
-
----
-
-**Made with ❤️ by developers, for developers.**
-
-⭐ Star us on GitHub if GuideMeFast helps your project!
+[MIT](LICENSE) © Erwin Czerniawski
