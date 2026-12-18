@@ -45,6 +45,7 @@ To drop a bad build instead, run `npm stage reject <stage-id>`. Staged versions 
 | any `feat!:` (or `feat(scope)!:`) | major (4.0.0 → 5.0.0) |
 | any `feat:` | minor (5.0.0 → 5.1.0) |
 | any `fix:` | patch (5.0.0 → 5.0.1) |
+| any `docs(readme):` (README.md is part of the npm package) | patch |
 | only `docs:`, `chore:`, `style:`, `refactor:`, `test:`, `ci:` | no release |
 
 Only commit subjects are analysed: mark breaking changes with `feat!:` in the subject line. A `BREAKING CHANGE:` footer in the body alone does not trigger a major release.
