@@ -32,6 +32,10 @@ CI never publishes on its own: it stages the version, and a maintainer approves 
   npm stage approve <stage-id>      # 2FA prompt, then the version is public
   ```
 
+If approval fails with `409 Conflict … automated review hasn't finished`, npm is still scanning the staged package. Wait a few minutes and run `npm stage approve` again.
+
+After approval, the version is on npm and jsDelivr within a minute; unpkg can keep answering `Package version not found` for up to about 15 minutes while its cache refreshes. If a local `npm install guidemefast@<new version>` fails with `ETARGET` right after the release, add `--prefer-online`.
+
 To drop a bad build instead, run `npm stage reject <stage-id>`. Staged versions take up their version number, so fix forward with a new version.
 
 ### Version bump rules
