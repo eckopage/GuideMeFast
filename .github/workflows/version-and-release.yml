@@ -23,6 +23,8 @@ jobs:
       contents: write
       packages: write
       pull-requests: write
+      # npm trusted publishing (OIDC) and provenance
+      id-token: write
 
     steps:
       - name: Checkout code
@@ -177,6 +179,44 @@ jobs:
           git tag "$NEW_VERSION"
           echo "Created tag: $NEW_VERSION"
 
+      - name: Update npm (trusted publishing needs npm 11.5.1+)
+        if: steps.version.outputs.should-release == 'true'
+        run: npm install -g npm@latest
+
+      - name: Check if version exists
+        if: steps.version.outputs.should-release == 'true'
+        run: |
+          VERSION_NUMBER="${{ steps.bump.outputs.version-number }}"
+          
+          if npm view guidemefast@$VERSION_NUMBER version >/dev/null 2>&1; then
+            echo "❌ Version $VERSION_NUMBER already exists on NPM"
+            echo "Available versions:"
+            npm view guidemefast versions --json | tail -5
+            exit 1
+          else
+            echo "✅ Version $VERSION_NUMBER is available for publishing"
+          fi
+
+      - name: Publish to NPM
+        if: steps.version.outputs.should-release == 'true'
+        env:
+          # Fallback when trusted publishing is not configured on npmjs.com.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          echo "Publishing to NPM..."
+          VERSION_NUMBER="${{ steps.bump.outputs.version-number }}"
+          
+          # Check if it's a pre-release version
+          if echo "$VERSION_NUMBER" | grep -qE "(alpha|beta|rc)"; then
+            echo "Publishing pre-release version with 'next' tag"
+            npm publish --provenance --tag next
+          else
+            echo "Publishing stable release"
+            npm publish --provenance
+          fi
+          
+          echo "✅ Published guidemefast@$VERSION_NUMBER to NPM"
+
       - name: Push changes and tags
         if: steps.version.outputs.should-release == 'true'
         run: |
@@ -225,39 +265,6 @@ jobs:
           echo "Pushing tag $NEW_VERSION..."
           git push origin "$NEW_VERSION"
           echo "✅ Push completed successfully"
-
-      - name: Check if version exists
-        if: steps.version.outputs.should-release == 'true'
-        run: |
-          VERSION_NUMBER="${{ steps.bump.outputs.version-number }}"
-          
-          if npm view guidemefast@$VERSION_NUMBER version >/dev/null 2>&1; then
-            echo "❌ Version $VERSION_NUMBER already exists on NPM"
-            echo "Available versions:"
-            npm view guidemefast versions --json | tail -5
-            exit 1
-          else
-            echo "✅ Version $VERSION_NUMBER is available for publishing"
-          fi
-
-      - name: Publish to NPM
-        if: steps.version.outputs.should-release == 'true'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          echo "Publishing to NPM..."
-          VERSION_NUMBER="${{ steps.bump.outputs.version-number }}"
-          
-          # Check if it's a pre-release version
-          if echo "$VERSION_NUMBER" | grep -qE "(alpha|beta|rc)"; then
-            echo "Publishing pre-release version with 'next' tag"
-            npm publish --tag next
-          else
-            echo "Publishing stable release"
-            npm publish
-          fi
-          
-          echo "✅ Published guidemefast@$VERSION_NUMBER to NPM"
 
       - name: Generate release notes
         if: steps.version.outputs.should-release == 'true'
