@@ -956,20 +956,14 @@ export class EnhancedGuideMeFast {
             tooltip.focus();
             return;
         }
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        const active = document.activeElement;
-
-        if (!tooltip.contains(active)) {
-            event.preventDefault();
-            (event.shiftKey ? last : first).focus();
-        } else if (event.shiftKey && (active === first || active === tooltip)) {
-            event.preventDefault();
-            last.focus();
-        } else if (!event.shiftKey && active === last) {
-            event.preventDefault();
-            first.focus();
-        }
+        // Move focus ourselves: Safari skips buttons on Tab by default, which
+        // would let focus escape the dialog.
+        event.preventDefault();
+        const index = focusable.indexOf(document.activeElement as HTMLElement);
+        const count = focusable.length;
+        const nextIndex =
+            index === -1 ? (event.shiftKey ? count - 1 : 0) : (index + (event.shiftKey ? -1 : 1) + count) % count;
+        focusable[nextIndex].focus();
     }
 
     private attachEventListeners(): void {
