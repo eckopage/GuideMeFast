@@ -672,8 +672,13 @@ export class EnhancedGuideMeFast {
         const target = resolveTarget(raw.target);
         this.observeTarget(target);
         this.scrollToTarget(target);
-        this.animateTransition();
-        this.updatePositions();
+        if (initial) {
+            // Appear in place: only animate between steps, never from the corner.
+            this.position();
+        } else {
+            this.animateTransition();
+            this.updatePositions();
+        }
 
         const ctx = this.buildContext(this.withPersonalization(raw));
         this.announce(ctx.title ? `${ctx.texts.stepCounterText}: ${ctx.title}` : ctx.texts.stepCounterText);
