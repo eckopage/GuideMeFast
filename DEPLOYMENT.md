@@ -1,382 +1,125 @@
-# 🚀 GuideMeFast - Deployment Guide
+# GuideMeFast: releasing and publishing
 
-This guide covers everything you need to deploy and publish GuideMeFast to npm and CDN.
+How changes get from a feature branch to npm and the CDNs, and what to do when a release fails.
 
-## 📋 Pre-deployment Checklist
+## How a release works
 
-### 1. Code Quality
-- [ ] All tests passing (`npm test`)
-- [ ] TypeScript compilation successful (`npm run type-check`)
-- [ ] Linting passes (`npm run lint`)
-- [ ] Build process works (`npm run build`)
-- [ ] Examples work correctly
-- [ ] Documentation is up-to-date
+Releases are automatic. Nobody runs `npm version` or `npm publish` by hand in the normal flow.
 
-### 2. Version Management
-- [ ] Update version in `package.json`
-- [ ] Update version in README badges
-- [ ] Create changelog entry
-- [ ] Update API documentation if needed
+1. Work on a `feature/DEV-NN` branch with [Conventional Commits](https://www.conventionalcommits.org/).
+2. Open a pull request to `main`. The **test-only** job runs on every push to it: unit tests, type check, lint, build, size budget and Playwright end-to-end tests in Chromium, Firefox and WebKit.
+3. Merge the pull request. The push to `main` starts the **version-and-release** job in `.github/workflows/version-and-release.yml`, which:
+   1. runs tests, type check, lint and build again;
+   2. picks the version bump from the commits since the last `v*` tag (see below);
+   3. bumps `package.json`, rebuilds and commits `chore: release vX.Y.Z` with tag `vX.Y.Z` locally;
+   4. publishes to npm (trusted publishing with provenance);
+   5. pushes the release commit and the tag;
+   6. creates the GitHub release and checks npm and the CDNs.
 
-### 3. Files and Configuration
-- [ ] `.npmignore` is properly configured
-- [ ] `package.json` files array is correct
-- [ ] All necessary files are included in dist
-- [ ] CDN version is minified and optimized
+After a release, run `git pull` on `main` before starting the next branch: the release commit only exists on GitHub.
 
-## 🏗 Build Process
+### Version bump rules
 
-### Development Build
+| Commits since the last tag | Release |
+| --- | --- |
+| any `feat!:` (or `feat(scope)!:`) | major (4.0.0 → 5.0.0) |
+| any `feat:` | minor (5.0.0 → 5.1.0) |
+| any `fix:` | patch (5.0.0 → 5.0.1) |
+| only `docs:`, `chore:`, `style:`, `refactor:`, `test:`, `ci:` | no release |
+
+Only commit subjects are analysed: mark breaking changes with `feat!:` in the subject line. A `BREAKING CHANGE:` footer in the body alone does not trigger a major release.
+
+Pre-release versions (`alpha`, `beta`, `rc` in the version) are published with the `next` dist-tag instead of `latest`.
+
+## npm authentication
+
+The workflow publishes with **npm trusted publishing** (OIDC): GitHub Actions proves its identity to npm, so no long-lived token is stored. Configure it once on npmjs.com:
+
+1. Open [guidemefast → Settings](https://www.npmjs.com/package/guidemefast/access) → **Trusted Publisher** → **GitHub Actions**.
+2. Enter organization/user `eckopage`, repository `GuideMeFast`, workflow filename `version-and-release.yml`, no environment.
+
+The `NPM_TOKEN` repository secret is only a fallback. npm write tokens now expire after at most 90 days, so if you rely on it, put a new **granular access token** with read-and-write access to `guidemefast` in **Settings → Secrets and variables → Actions → `NPM_TOKEN`** before it expires.
+
+> A `404 Not Found - PUT https://registry.npmjs.org/guidemefast` error during publish means npm did not accept the credentials: trusted publishing is not configured for this workflow and the token is missing or expired.
+
+## When a publish fails
+
+The package is published before the tag is pushed, so a failed publish leaves no tag behind: fix the cause (usually authentication) and re-run the failed job.
+
+If a tag already exists but its version is not on npm (for example `v5.0.0`, whose publish failed before this order was introduced), publish it manually from GitHub:
+
+1. **Actions → Version and Release → Run workflow**, branch `main`, tag e.g. `v5.0.0`.
+2. The **publish-tag** job checks out the tag, checks that it matches `package.json`, tests, builds, publishes it if npm does not have it yet and creates the GitHub release.
+
+### Publishing from your machine (last resort)
+
+Only when GitHub Actions cannot publish at all. The package will not carry a provenance attestation.
+
 ```bash
-npm run build:watch
+git fetch --tags
+git checkout v5.0.0          # the tag to publish; do not run `npm version`
+npm ci
+npm login                    # browser + 2FA
+npm publish                  # prepublishOnly runs lint, type-check, tests and build
+git checkout main
+gh release create v5.0.0 --verify-tag --generate-notes --title "GuideMeFast v5.0.0"
 ```
 
-### Production Build
+## Build output
+
+`npm run build` creates:
+
+| File | Contents |
+| --- | --- |
+| `dist/index.cjs` / `index.esm.js` / `index.d.ts` | Engine and React bindings (`guidemefast`) |
+| `dist/vanilla.cjs` / `vanilla.esm.js` / `vanilla.d.ts` | Engine only (`guidemefast/vanilla`) |
+| `dist/material-ui.cjs` / `material-ui.esm.js` / `material-ui.d.ts` | Material-UI bindings (`guidemefast/material-ui`) |
+| `dist/shared/` | Code shared by the entry points |
+| `dist/guidemefast.min.js` | CDN bundle, styles included |
+| `dist/styles.css` / `styles.min.css` | Default theme |
+
+Only `dist`, `README.md` and `LICENSE` are published (the `files` field in `package.json`). Check the contents with `npm pack --dry-run`.
+
+### Checking a build locally
+
 ```bash
 npm run build
+npm run size                                            # gzip budget for the CDN bundle
+node -e "console.log(Object.keys(require('./dist/index.cjs')))"
+node --input-type=module -e "import('guidemefast/vanilla').then((m) => console.log(Object.keys(m)))"
+npm run dev                                             # demo at http://localhost:5173/examples/
 ```
 
-This creates:
-- `dist/index.cjs` / `dist/index.esm.js` / `dist/index.d.ts` - engine and React bindings
-- `dist/vanilla.cjs` / `dist/vanilla.esm.js` / `dist/vanilla.d.ts` - engine only
-- `dist/material-ui.cjs` / `dist/material-ui.esm.js` / `dist/material-ui.d.ts` - Material-UI bindings
-- `dist/shared/` - code shared by the entry points
-- `dist/guidemefast.min.js` - CDN bundle (styles included)
-- `dist/styles.css` / `dist/styles.min.css` - default theme
+## CDN
 
-### Build Verification
-```bash
-# Check bundle sizes
-npm run build
-ls -la dist/
-
-# Test the built package
-npm pack
-npm install ./guidemefast-1.0.0.tgz
-```
-
-## 📦 NPM Publishing
-
-### 1. Prepare for Publishing
-```bash
-# Clean and rebuild
-rm -rf dist node_modules
-npm install
-npm run build
-
-# Run all checks
-npm run test
-npm run lint
-npm run type-check
-
-# Test the package
-npm pack --dry-run
-```
-
-### 2. Update Package Version
-```bash
-# Patch version (1.0.0 -> 1.0.1)
-npm version patch
-
-# Minor version (1.0.0 -> 1.1.0)
-npm version minor
-
-# Major version (1.0.0 -> 2.0.0)
-npm version major
-```
-
-### 3. Publish to NPM
-```bash
-# Login to npm (first time only)
-npm login
-
-# Publish
-npm publish
-
-# For beta/alpha releases
-npm publish --tag beta
-npm publish --tag alpha
-```
-
-### 4. Verify Publication
-```bash
-# Check on npm website
-open https://www.npmjs.com/package/guidemefast
-
-# Test installation
-npm install guidemefast
-```
-
-## 🌐 CDN Deployment
-
-### 1. UnPkg (Automatic)
-Once published to npm, your package is automatically available on UnPkg:
+Every npm version is available on unpkg and jsDelivr within minutes, with no extra steps:
 
 ```html
-<!-- Latest version -->
-<script src="https://unpkg.com/guidemefast@latest/dist/guidemefast.min.js"></script>
-<link rel="stylesheet" href="https://unpkg.com/guidemefast@latest/dist/styles.css">
-
-<!-- Specific version -->
-<script src="https://unpkg.com/guidemefast@5.0.0/dist/guidemefast.min.js"></script>
+<script src="https://unpkg.com/guidemefast@5/dist/guidemefast.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/guidemefast@5/dist/guidemefast.min.js"></script>
 ```
 
-### 2. jsDelivr (Automatic)
-Also automatically available on jsDelivr:
+Recommend a major version (`@5`) or an exact version in documentation rather than `@latest`, so a future major release does not change existing sites.
 
-```html
-<script src="https://cdn.jsdelivr.net/npm/guidemefast@latest/dist/guidemefast.min.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/guidemefast@latest/dist/styles.css">
-```
-
-### 3. Custom CDN Setup
-For your own CDN, upload these files:
-- `dist/guidemefast.min.js`
-- `dist/styles.css`
-- `dist/guidemefast.min.js.map`
-- `dist/styles.min.css`
-
-## 🔄 GitHub Actions CI/CD
-
-Create `.github/workflows/publish.yml`:
-
-```yaml
-name: Publish Package
-
-on:
-  push:
-    tags:
-      - 'v*'
-
-jobs:
-  publish:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
-        with:
-          node-version: '18'
-          registry-url: 'https://registry.npmjs.org'
-      
-      - name: Install dependencies
-        run: npm ci
-      
-      - name: Run tests
-        run: npm test
-      
-      - name: Build package
-        run: npm run build
-      
-      - name: Publish to NPM
-        run: npm publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      
-      - name: Create GitHub Release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: ${{ github.ref }}
-          release_name: Release ${{ github.ref }}
-          body: |
-            ## Changes
-            - Check the [changelog](CHANGELOG.md) for details
-          draft: false
-          prerelease: false
-```
-
-## 📊 Release Process
-
-### 1. Pre-release
-```bash
-# Create feature branch
-git checkout -b feature/new-feature
-# ... make changes ...
-git commit -m "feat: add new feature"
-git push origin feature/new-feature
-# Create PR and merge
-```
-
-### 2. Release Preparation
-```bash
-# Switch to main branch
-git checkout main
-git pull origin main
-
-# Update changelog
-# Update version and create tag
-npm version minor -m "chore: bump version to %s"
-
-# Push tags
-git push origin main --tags
-```
-
-### 3. Post-release
-```bash
-# Verify npm package
-npm view guidemefast
-
-# Verify CDN links
-curl -I https://unpkg.com/guidemefast@latest/dist/guidemefast.min.js
-
-# Update documentation site
-# Announce release on social media/communities
-```
-
-## 🧪 Testing Deployment
-
-### Local Testing
-```bash
-# Test as CommonJS module
-node -e "const gmf = require('./dist/index.cjs'); console.log(gmf);"
-
-# Test as ES module
-node --input-type=module -e "import gmf from './dist/index.esm.js'; console.log(gmf);"
-
-# Test TypeScript definitions
-tsc --noEmit --skipLibCheck test-types.ts
-```
-
-### Integration Testing
-```bash
-# Create test project
-mkdir test-integration
-cd test-integration
-npm init -y
-npm install guidemefast
-
-# Test React integration
-# Test Vanilla JS integration
-# Test Material-UI integration
-```
-
-## 📈 Monitoring and Analytics
-
-### 1. NPM Download Statistics
-- Monitor downloads on npm website
-- Use tools like npm-stat for detailed analytics
-- Track download trends and popular versions
-
-### 2. CDN Usage Monitoring
-- Check UnPkg/jsDelivr statistics
-- Monitor error rates and performance
-- Track geographical usage patterns
-
-### 3. GitHub Repository Metrics
-- Watch stars, forks, and issues
-- Monitor pull request activity
-- Track community engagement
-
-## 🔒 Security Considerations
-
-### 1. Package Security
-```bash
-# Audit dependencies
-npm audit
-
-# Check for vulnerabilities
-npm audit fix
-
-# Use security scanning tools
-npm install -g snyk
-snyk test
-```
-
-### 2. Publishing Security
-- Use 2FA for npm account
-- Limit publishing access
-- Regular security updates
-- Monitor for security alerts
-
-### 3. CDN Security
-- Use SRI (Subresource Integrity) hashes
-- Monitor for unauthorized changes
-- Keep dependencies updated
-
-## 🚨 Rollback Procedures
-
-### NPM Rollback
-```bash
-# Deprecate a version
-npm deprecate guidemefast@1.2.0 "Version 1.2.0 deprecated due to critical bug"
-
-# Unpublish (only within 72 hours)
-npm unpublish guidemefast@1.2.0
-```
-
-### Emergency Hotfix
-```bash
-# Create hotfix branch from tag
-git checkout -b hotfix/critical-fix v1.1.0
-
-# Make fixes
-git commit -m "fix: critical security patch"
-
-# Bump patch version
-npm version patch
-
-# Publish hotfix
-npm publish
-
-# Merge back to main
-git checkout main
-git merge hotfix/critical-fix
-git push origin main --tags
-```
-
-## 📋 Post-Deployment Checklist
-
-- [ ] NPM package published successfully
-- [ ] CDN links working
-- [ ] Documentation updated
-- [ ] GitHub release created
-- [ ] Social media announcement
-- [ ] Update example projects
-- [ ] Monitor for issues
-- [ ] Update project roadmap
-
-## 🎯 Automation Scripts
-
-Create `scripts/deploy.sh`:
+## Rolling back
 
 ```bash
-#!/bin/bash
-set -e
+# Warn everyone who installs a broken version
+npm deprecate guidemefast@5.0.1 "Broken focus trap, use 5.0.2"
 
-echo "🚀 Starting deployment process..."
+# Point `latest` back at a good version while a fix is prepared
+npm dist-tag add guidemefast@5.0.0 latest
 
-# Pre-deployment checks
-echo "✅ Running tests..."
-npm test
-
-echo "✅ Checking TypeScript..."
-npm run type-check
-
-echo "✅ Running linter..."
-npm run lint
-
-echo "✅ Building package..."
-npm run build
-
-echo "✅ Checking build output..."
-ls -la dist/
-
-# Version and publish
-echo "📦 Publishing to NPM..."
-npm publish
-
-echo "✅ Deployment completed successfully!"
-echo "📊 Package available at: https://www.npmjs.com/package/guidemefast"
-echo "🌐 CDN available at: https://unpkg.com/guidemefast@latest/"
+# Unpublish: only within 72 hours and if no other package depends on it.
+# The version number can never be reused.
+npm unpublish guidemefast@5.0.1
 ```
 
-Make it executable:
-```bash
-chmod +x scripts/deploy.sh
-./scripts/deploy.sh
-```
+A fix is released like any other change: a `fix:` commit on a `feature/DEV-NN` branch, a pull request, a merge. The workflow publishes the patch version.
 
-This deployment guide ensures a smooth, reliable process for publishing and maintaining GuideMeFast in production environments.
+## Security
+
+- Use 2FA on the npm account and keep the list of package maintainers short.
+- Prefer trusted publishing over tokens; if a token is used, make it granular and scoped to `guidemefast`.
+- Run `npm audit` regularly. The published package has no runtime dependencies.
+- For CDN use, recommend pinning an exact version together with a Subresource Integrity hash.

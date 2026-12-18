@@ -11,18 +11,26 @@ on:
       - 'LICENSE'
   pull_request:
     branches: [ main, master ]
-    types: [ opened, synchronize, reopened, closed ]
+    types: [ opened, synchronize, reopened ]
+  # Publish an already tagged version, e.g. when an automatic publish failed.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to publish (e.g. v5.0.0)'
+        required: true
 
 jobs:
   version-and-release:
-    # Uruchom tylko dla merged PR lub bezpośredniego push do main
-    if: github.event.pull_request.merged == true || (github.event_name == 'push' && contains(fromJson('["main", "master"]'), github.ref_name))
+    # A merged pull request arrives as a push to main: release once, from that push.
+    if: github.event_name == 'push' && contains(fromJson('["main", "master"]'), github.ref_name)
     runs-on: ubuntu-latest
 
     permissions:
       contents: write
       packages: write
       pull-requests: write
+      # npm trusted publishing (OIDC) and provenance
+      id-token: write
 
     steps:
       - name: Checkout code
@@ -177,6 +185,44 @@ jobs:
           git tag "$NEW_VERSION"
           echo "Created tag: $NEW_VERSION"
 
+      - name: Update npm (trusted publishing needs npm 11.5.1+)
+        if: steps.version.outputs.should-release == 'true'
+        run: npm install -g npm@latest
+
+      - name: Check if version exists
+        if: steps.version.outputs.should-release == 'true'
+        run: |
+          VERSION_NUMBER="${{ steps.bump.outputs.version-number }}"
+          
+          if npm view guidemefast@$VERSION_NUMBER version >/dev/null 2>&1; then
+            echo "❌ Version $VERSION_NUMBER already exists on NPM"
+            echo "Available versions:"
+            npm view guidemefast versions --json | tail -5
+            exit 1
+          else
+            echo "✅ Version $VERSION_NUMBER is available for publishing"
+          fi
+
+      - name: Publish to NPM
+        if: steps.version.outputs.should-release == 'true'
+        env:
+          # Fallback when trusted publishing is not configured on npmjs.com.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          echo "Publishing to NPM..."
+          VERSION_NUMBER="${{ steps.bump.outputs.version-number }}"
+          
+          # Check if it's a pre-release version
+          if echo "$VERSION_NUMBER" | grep -qE "(alpha|beta|rc)"; then
+            echo "Publishing pre-release version with 'next' tag"
+            npm publish --provenance --tag next
+          else
+            echo "Publishing stable release"
+            npm publish --provenance
+          fi
+          
+          echo "✅ Published guidemefast@$VERSION_NUMBER to NPM"
+
       - name: Push changes and tags
         if: steps.version.outputs.should-release == 'true'
         run: |
@@ -225,39 +271,6 @@ jobs:
           echo "Pushing tag $NEW_VERSION..."
           git push origin "$NEW_VERSION"
           echo "✅ Push completed successfully"
-
-      - name: Check if version exists
-        if: steps.version.outputs.should-release == 'true'
-        run: |
-          VERSION_NUMBER="${{ steps.bump.outputs.version-number }}"
-          
-          if npm view guidemefast@$VERSION_NUMBER version >/dev/null 2>&1; then
-            echo "❌ Version $VERSION_NUMBER already exists on NPM"
-            echo "Available versions:"
-            npm view guidemefast versions --json | tail -5
-            exit 1
-          else
-            echo "✅ Version $VERSION_NUMBER is available for publishing"
-          fi
-
-      - name: Publish to NPM
-        if: steps.version.outputs.should-release == 'true'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          echo "Publishing to NPM..."
-          VERSION_NUMBER="${{ steps.bump.outputs.version-number }}"
-          
-          # Check if it's a pre-release version
-          if echo "$VERSION_NUMBER" | grep -qE "(alpha|beta|rc)"; then
-            echo "Publishing pre-release version with 'next' tag"
-            npm publish --tag next
-          else
-            echo "Publishing stable release"
-            npm publish
-          fi
-          
-          echo "✅ Published guidemefast@$VERSION_NUMBER to NPM"
 
       - name: Generate release notes
         if: steps.version.outputs.should-release == 'true'
@@ -389,7 +402,7 @@ jobs:
 
   # Separate job for non-release builds (PRs)
   test-only:
-    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
@@ -461,3 +474,79 @@ jobs:
           echo "- ESLint checks: ✅" 
           echo "- Unit tests: ✅"
           echo "- Build output: ✅"
+
+  # Manual: publish an existing tag to npm and create its GitHub release.
+  publish-tag:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+      id-token: write
+
+    env:
+      TAG: ${{ inputs.tag }}
+
+    steps:
+      - name: Validate tag
+        run: |
+          if ! echo "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "❌ '$TAG' is not a version tag like v5.0.0"
+            exit 1
+          fi
+
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check that the tag matches package.json
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "v$VERSION" != "$TAG" ]; then
+            echo "❌ package.json is $VERSION but the tag is $TAG"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Test and build
+        run: |
+          npm test
+          npm run build
+          npm run size
+
+      - name: Update npm (trusted publishing needs npm 11.5.1+)
+        run: npm install -g npm@latest
+
+      - name: Publish to NPM
+        env:
+          # Fallback when trusted publishing is not configured on npmjs.com.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if npm view "guidemefast@$VERSION" version >/dev/null 2>&1; then
+            echo "ℹ️ guidemefast@$VERSION is already on npm, skipping publish"
+          elif echo "$VERSION" | grep -qE "(alpha|beta|rc)"; then
+            npm publish --provenance --tag next
+          else
+            npm publish --provenance
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "ℹ️ Release $TAG already exists"
+          else
+            gh release create "$TAG" --verify-tag --title "GuideMeFast $TAG" --generate-notes
+          fi
