@@ -12,11 +12,27 @@ Releases are automatic. Nobody runs `npm version` or `npm publish` by hand in th
    1. runs tests, type check, lint and build again;
    2. picks the version bump from the commits since the last `v*` tag (see below);
    3. bumps `package.json`, rebuilds and commits `chore: release vX.Y.Z` with tag `vX.Y.Z` locally;
-   4. publishes to npm (trusted publishing with provenance);
+   4. **stages** the version on npm (trusted publishing with provenance);
    5. pushes the release commit and the tag;
-   6. creates the GitHub release and checks npm and the CDNs.
+   6. creates the GitHub release and asks for approval in the job summary.
+4. **Approve the staged version on npm** with 2FA (see below). Only then does it become public on npm, unpkg and jsDelivr.
 
 After a release, run `git pull` on `main` before starting the next branch: the release commit only exists on GitHub.
+
+### Approving a staged version
+
+CI never publishes on its own: it stages the version, and a maintainer approves it. A compromised workflow or token therefore cannot ship a release without someone's 2FA.
+
+- On [npmjs.com](https://www.npmjs.com/package/guidemefast): open the package's staged versions and approve the new one, or
+- in a terminal (logged in with `npm login`):
+
+  ```bash
+  npm stage list guidemefast        # shows the stage id
+  npm stage view <stage-id>         # optional: inspect it
+  npm stage approve <stage-id>      # 2FA prompt, then the version is public
+  ```
+
+To drop a bad build instead, run `npm stage reject <stage-id>`. Staged versions take up their version number, so fix forward with a new version.
 
 ### Version bump rules
 
@@ -33,23 +49,27 @@ Pre-release versions (`alpha`, `beta`, `rc` in the version) are published with t
 
 ## npm authentication
 
-The workflow publishes with **npm trusted publishing** (OIDC): GitHub Actions proves its identity to npm, so no long-lived token is stored. Configure it once on npmjs.com:
+The workflow authenticates with **npm trusted publishing** (OIDC): GitHub Actions proves its identity to npm, so no long-lived token is stored. Configure it once on npmjs.com:
 
 1. Open [guidemefast → Settings](https://www.npmjs.com/package/guidemefast/access) → **Trusted Publisher** → **GitHub Actions**.
 2. Enter organization/user `eckopage`, repository `GuideMeFast`, workflow filename `version-and-release.yml`, no environment.
+3. Allow **`npm stage publish`** only. The workflow runs `npm stage publish`; allowing direct `npm publish` is not needed and would skip the approval.
 
 The `NPM_TOKEN` repository secret is only a fallback. npm write tokens now expire after at most 90 days, so if you rely on it, put a new **granular access token** with read-and-write access to `guidemefast` in **Settings → Secrets and variables → Actions → `NPM_TOKEN`** before it expires.
 
-> A `404 Not Found - PUT https://registry.npmjs.org/guidemefast` error during publish means npm did not accept the credentials: trusted publishing is not configured for this workflow and the token is missing or expired.
+Errors during the npm step:
+
+- `404 Not Found - PUT https://registry.npmjs.org/guidemefast`: npm did not accept the credentials. Trusted publishing is not configured for this workflow and the token is missing or expired.
+- `403 Forbidden … OIDC permission denied for this action`: the trusted publisher does not allow the command that was run (for example `npm publish` when only `npm stage publish` is allowed).
 
 ## When a publish fails
 
-The package is published before the tag is pushed, so a failed publish leaves no tag behind: fix the cause (usually authentication) and re-run the failed job.
+The package is staged before the tag is pushed, so a failed publish leaves no tag behind: fix the cause (usually authentication) and re-run the failed job.
 
-If a tag already exists but its version is not on npm (for example `v5.0.0`, whose publish failed before this order was introduced), publish it manually from GitHub:
+If a tag already exists but its version is not on npm (for example `v5.0.0`, whose publish failed before this order was introduced), stage it manually from GitHub:
 
 1. **Actions → Version and Release → Run workflow**, branch `main`, tag e.g. `v5.0.0`.
-2. The **publish-tag** job checks out the tag, checks that it matches `package.json`, tests, builds, publishes it if npm does not have it yet and creates the GitHub release.
+2. The **publish-tag** job checks out the tag, checks that it matches `package.json`, tests, builds, stages it if npm does not have it yet and creates the GitHub release. Then approve it as described above.
 
 ### Publishing from your machine (last resort)
 
