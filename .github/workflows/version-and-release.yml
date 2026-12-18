@@ -104,6 +104,10 @@ jobs:
           elif echo "$COMMITS" | grep -qE "(fix|bugfix)(\(.+\))?:"; then
            BUMP_TYPE="patch"
            echo "🐛 Bug fixes detected"
+          elif echo "$COMMITS" | grep -qiE "docs\(readme\):"; then
+           # README.md ships in the npm package: release it so npmjs.com shows the update.
+           BUMP_TYPE="patch"
+           echo "📖 README changes detected"
           elif echo "$COMMITS" | grep -qE "(docs|chore|style|refactor|test|ci)(\(.+\))?:"; then
            echo "📝 Non-release commits detected - skipping release"
            echo "should-release=false" >> $GITHUB_OUTPUT
