@@ -1,6 +1,6 @@
 {
   "name": "guidemefast",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "Beautiful, lightweight library for interactive product tours and onboarding — vanilla JS, React and Material-UI.",
   "type": "module",
   "main": "dist/index.cjs",
