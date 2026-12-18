@@ -203,25 +203,22 @@ jobs:
             echo "✅ Version $VERSION_NUMBER is available for publishing"
           fi
 
-      - name: Publish to NPM
+      - name: Stage the release on npm
         if: steps.version.outputs.should-release == 'true'
         env:
           # Fallback when trusted publishing is not configured on npmjs.com.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          echo "Publishing to NPM..."
           VERSION_NUMBER="${{ steps.bump.outputs.version-number }}"
-          
-          # Check if it's a pre-release version
+
+          # Staged versions stay private until a maintainer approves them with 2FA.
           if echo "$VERSION_NUMBER" | grep -qE "(alpha|beta|rc)"; then
-            echo "Publishing pre-release version with 'next' tag"
-            npm publish --provenance --tag next
+            npm stage publish --provenance --tag next
           else
-            echo "Publishing stable release"
-            npm publish --provenance
+            npm stage publish --provenance
           fi
-          
-          echo "✅ Published guidemefast@$VERSION_NUMBER to NPM"
+
+          echo "✅ Staged guidemefast@$VERSION_NUMBER on npm"
 
       - name: Push changes and tags
         if: steps.version.outputs.should-release == 'true'
@@ -325,80 +322,20 @@ jobs:
           draft: false
           prerelease: ${{ contains(steps.bump.outputs.version-number, 'alpha') || contains(steps.bump.outputs.version-number, 'beta') || contains(steps.bump.outputs.version-number, 'rc') }}
 
-      - name: Verify NPM publication
+      - name: Ask for approval on npm
         if: steps.version.outputs.should-release == 'true'
+        env:
+          VERSION_NUMBER: ${{ steps.bump.outputs.version-number }}
         run: |
-          echo "Waiting for NPM propagation..."
-          sleep 30
-          
-          VERSION_NUMBER="${{ steps.bump.outputs.version-number }}"
-          MAX_RETRIES=10
-          RETRY_COUNT=0
-          
-          while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
-            if npm view guidemefast@$VERSION_NUMBER version >/dev/null 2>&1; then
-              echo "✅ Package verified on NPM registry"
-              PUBLISHED_VERSION=$(npm view guidemefast@$VERSION_NUMBER version)
-              echo "Published version: $PUBLISHED_VERSION"
-              break
-            else
-              RETRY_COUNT=$((RETRY_COUNT + 1))
-              if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then
-                echo "Verification attempt $RETRY_COUNT/$MAX_RETRIES failed, retrying in 10s..."
-                sleep 10
-              else
-                echo "❌ Failed to verify package after $MAX_RETRIES attempts"
-                echo "This might be due to NPM propagation delay - check manually"
-                break
-              fi
-            fi
-          done
-
-      - name: Verify CDN availability
-        if: steps.version.outputs.should-release == 'true'
-        run: |
-          VERSION_NUMBER="${{ steps.bump.outputs.version-number }}"
-          
-          echo "Checking CDN availability..."
-          
-          # Check UnPkg
-          UNPKG_URL="https://unpkg.com/guidemefast@$VERSION_NUMBER/dist/guidemefast.min.js"
-          if curl -s --head "$UNPKG_URL" | head -n 1 | grep -q "200 OK"; then
-            echo "✅ UnPkg CDN available"
-          else
-            echo "⚠️ UnPkg CDN not yet available (may take a few minutes)"
-          fi
-          
-          # Check jsDelivr
-          JSDELIVR_URL="https://cdn.jsdelivr.net/npm/guidemefast@$VERSION_NUMBER/dist/guidemefast.min.js"
-          if curl -s --head "$JSDELIVR_URL" | head -n 1 | grep -q "200 OK"; then
-            echo "✅ jsDelivr CDN available"
-          else
-            echo "⚠️ jsDelivr CDN not yet available (may take a few minutes)"
-          fi
-
-      - name: Post-release summary
-        if: steps.version.outputs.should-release == 'true'
-        run: |
-          echo ""
-          echo "🎉 GuideMeFast Release Summary"
-          echo "=============================="
-          echo "Package: guidemefast"
-          echo "Version: ${{ steps.bump.outputs.new-version }}"
-          echo "Release Type: ${{ steps.version.outputs.bump-type }}"
-          echo ""
-          echo "📦 NPM: https://www.npmjs.com/package/guidemefast"
-          echo "🌐 CDN: https://unpkg.com/guidemefast@latest/"
-          echo "📚 Docs: https://github.com/${{ github.repository }}#readme"
-          echo ""
-          echo "The release is now live! 🚀"
-          echo ""
-          echo "📋 Post-release checklist:"
-          echo "- Monitor NPM download statistics"
-          echo "- Verify CDN propagation (5-10 minutes)"
-          echo "- Test package installation"
-          echo "- Update documentation if needed"
-          echo "- Announce release if applicable"
+          {
+            echo "## guidemefast@$VERSION_NUMBER is staged on npm"
+            echo ""
+            echo "It becomes public (npm, unpkg, jsDelivr) after a maintainer approves it with 2FA:"
+            echo ""
+            echo "- on [npmjs.com](https://www.npmjs.com/package/guidemefast), under the package's staged versions, or"
+            echo "- from a terminal: \`npm stage list guidemefast\`, then \`npm stage approve <stage-id>\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Approval needed::guidemefast@$VERSION_NUMBER is staged on npm. Approve it on npmjs.com or with 'npm stage approve <stage-id>'."
 
   # Separate job for non-release builds (PRs)
   test-only:
@@ -528,18 +465,22 @@ jobs:
       - name: Update npm (trusted publishing needs npm 11.5.1+)
         run: npm install -g npm@latest
 
-      - name: Publish to NPM
+      - name: Stage the release on npm
         env:
           # Fallback when trusted publishing is not configured on npmjs.com.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if npm view "guidemefast@$VERSION" version >/dev/null 2>&1; then
-            echo "ℹ️ guidemefast@$VERSION is already on npm, skipping publish"
-          elif echo "$VERSION" | grep -qE "(alpha|beta|rc)"; then
-            npm publish --provenance --tag next
-          else
-            npm publish --provenance
+            echo "ℹ️ guidemefast@$VERSION is already on npm, skipping"
+            echo "STAGED=false" >> "$GITHUB_ENV"
+            exit 0
           fi
+          if echo "$VERSION" | grep -qE "(alpha|beta|rc)"; then
+            npm stage publish --provenance --tag next
+          else
+            npm stage publish --provenance
+          fi
+          echo "STAGED=true" >> "$GITHUB_ENV"
 
       - name: Create GitHub Release
         env:
@@ -550,3 +491,16 @@ jobs:
           else
             gh release create "$TAG" --verify-tag --title "GuideMeFast $TAG" --generate-notes
           fi
+
+      - name: Ask for approval on npm
+        if: env.STAGED == 'true'
+        run: |
+          {
+            echo "## guidemefast@$VERSION is staged on npm"
+            echo ""
+            echo "It becomes public (npm, unpkg, jsDelivr) after a maintainer approves it with 2FA:"
+            echo ""
+            echo "- on [npmjs.com](https://www.npmjs.com/package/guidemefast), under the package's staged versions, or"
+            echo "- from a terminal: \`npm stage list guidemefast\`, then \`npm stage approve <stage-id>\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Approval needed::guidemefast@$VERSION is staged on npm. Approve it on npmjs.com or with 'npm stage approve <stage-id>'."
