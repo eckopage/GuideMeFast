@@ -11,12 +11,12 @@ on:
       - 'LICENSE'
   pull_request:
     branches: [ main, master ]
-    types: [ opened, synchronize, reopened, closed ]
+    types: [ opened, synchronize, reopened ]
 
 jobs:
   version-and-release:
-    # Uruchom tylko dla merged PR lub bezpośredniego push do main
-    if: github.event.pull_request.merged == true || (github.event_name == 'push' && contains(fromJson('["main", "master"]'), github.ref_name))
+    # A merged pull request arrives as a push to main: release once, from that push.
+    if: github.event_name == 'push' && contains(fromJson('["main", "master"]'), github.ref_name)
     runs-on: ubuntu-latest
 
     permissions:
@@ -389,7 +389,7 @@ jobs:
 
   # Separate job for non-release builds (PRs)
   test-only:
-    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
