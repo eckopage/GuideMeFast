@@ -195,8 +195,10 @@
     will-change: top, left;
 }
 
+/* The dialog itself receives focus programmatically; its controls show the ring. */
+.guidemefast-tooltip:focus,
 .guidemefast-tooltip:focus-visible {
-    box-shadow: var(--gmf-shadow), 0 0 0 3px var(--gmf-focus-ring);
+    outline: none;
 }
 
 /* Glide between steps, but stay glued to the target while scrolling. */
