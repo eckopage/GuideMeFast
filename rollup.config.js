@@ -1,231 +1,125 @@
+import { readFileSync } from 'node:fs';
 import resolve from '@rollup/plugin-node-resolve';
-import commonjs from '@rollup/plugin-commonjs';
+import terser from '@rollup/plugin-terser';
 import typescript from '@rollup/plugin-typescript';
-import postcss from 'rollup-plugin-postcss';
 import { dts } from 'rollup-plugin-dts';
-import peerDepsExternal from 'rollup-plugin-peer-deps-external';
-import { readFileSync } from 'fs';
-import babel from '@rollup/plugin-babel';
 
-// Read package.json
-const packageJson = JSON.parse(readFileSync('./package.json', 'utf8'));
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+const banner = `/*! GuideMeFast v${pkg.version} | MIT License | ${pkg.homepage} */`;
 
-// Warning handler to suppress "use client" directive warnings
+/** Strip comments and collapse whitespace: good enough for our hand-written stylesheet. */
+const minifyCss = (css) =>
+    css
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\s+/g, ' ')
+        .replace(/\s*([{}:;,>])\s*/g, '$1')
+        .replace(/;}/g, '}')
+        .trim();
+
+/** `import css from './styles.css'` → the minified stylesheet as a string (CDN build only). */
+const cssAsString = () => ({
+    name: 'css-as-string',
+    transform(code, id) {
+        if (id.endsWith('.css')) {
+            return { code: `export default ${JSON.stringify(minifyCss(code))};`, map: { mappings: '' } };
+        }
+        return null;
+    },
+});
+
+/** Replace the `__VERSION__` constant with the package version. */
+const defineVersion = () => ({
+    name: 'define-version',
+    transform(code) {
+        if (code.indexOf('__VERSION__') === -1) {
+            return null;
+        }
+        return { code: code.replace(/__VERSION__/g, JSON.stringify(pkg.version)), map: null };
+    },
+});
+
+/** Ship the stylesheet next to the bundles: readable and minified. */
+const emitStyles = () => ({
+    name: 'emit-styles',
+    generateBundle() {
+        const css = readFileSync(new URL('./src/styles.css', import.meta.url), 'utf8');
+        this.emitFile({ type: 'asset', fileName: 'styles.css', source: css });
+        this.emitFile({ type: 'asset', fileName: 'styles.min.css', source: `${banner}\n${minifyCss(css)}\n` });
+    },
+});
+
+const external = (id) =>
+    /^(react|react-dom|@mui\/|@emotion\/)/.test(id) || id === 'react/jsx-runtime';
+
 const onwarn = (warning, warn) => {
-    // Suppress "use client" directive warnings from MUI components
-    if (warning.code === 'MODULE_LEVEL_DIRECTIVE' && warning.message.includes('"use client"')) {
+    if (warning.code === 'MODULE_LEVEL_DIRECTIVE') {
         return;
     }
-    // Use default for everything else
     warn(warning);
 };
 
-// Babel config for Node 14 compatibility
-const babelConfig = {
-    exclude: 'node_modules/**',
-    babelHelpers: 'bundled',
-    presets: [
-        [
-            '@babel/preset-env',
-            {
-                targets: {
-                    node: '14.18.0',
-                    browsers: [
-                        'Chrome >= 60',
-                        'Firefox >= 55',
-                        'Safari >= 12',
-                        'Edge >= 15'
-                    ]
-                },
-                modules: false,
-                useBuiltIns: 'usage',
-                corejs: 3
-            }
-        ],
-        [
-            '@babel/preset-react',
-            {
-                runtime: 'automatic'
-            }
-        ],
-        '@babel/preset-typescript'
-    ],
-    plugins: [
-        '@babel/plugin-proposal-optional-chaining',
-        '@babel/plugin-proposal-nullish-coalescing-operator',
-        '@babel/plugin-proposal-class-properties',
-        '@babel/plugin-proposal-private-methods'
-    ]
+const ts = () =>
+    typescript({
+        tsconfig: './tsconfig.build.json',
+        outputToFilesystem: false,
+    });
+
+const input = {
+    index: 'src/index.ts',
+    vanilla: 'src/vanilla.ts',
+    'material-ui': 'src/material-ui.tsx',
 };
 
 export default [
-    // Main build - ES5 compatible
+    // npm: ES modules and CommonJS. Shared code lands in one chunk so every
+    // entry point uses the very same engine instance.
     {
-        input: 'src/index.tsx',
+        input,
+        external,
         onwarn,
+        plugins: [resolve(), ts(), emitStyles()],
         output: [
             {
-                file: packageJson.main,
+                dir: 'dist',
+                format: 'es',
+                entryFileNames: '[name].esm.js',
+                chunkFileNames: 'shared/[name]-[hash].esm.js',
+                sourcemap: true,
+                banner,
+            },
+            {
+                dir: 'dist',
                 format: 'cjs',
-                sourcemap: true,
+                entryFileNames: '[name].cjs',
+                chunkFileNames: 'shared/[name]-[hash].cjs',
                 exports: 'named',
-            },
-            {
-                file: packageJson.module,
-                format: 'esm',
                 sourcemap: true,
+                banner,
             },
-        ],
-        plugins: [
-            peerDepsExternal(),
-            resolve({
-                browser: true,
-            }),
-            commonjs(),
-            typescript({
-                tsconfig: './tsconfig.json',
-                exclude: ['**/*.test.*', '**/*.stories.*'],
-                sourceMap: true,
-                inlineSources: true,
-                declaration: true,
-                declarationMap: true,
-                target: 'ES2018', // More compatible target
-            }),
-            babel(babelConfig),
-            postcss({
-                extract: true,
-                minimize: true,
-                sourceMap: true,
-            }),
-        ],
-        external: ['react', 'react-dom'],
-    },
-
-    // Material-UI build
-    {
-        input: 'src/material-ui.tsx',
-        onwarn,
-        output: [
-            {
-                file: 'dist/material-ui.js',
-                format: 'cjs',
-                sourcemap: true,
-                exports: 'named',
-            },
-            {
-                file: 'dist/material-ui.esm.js',
-                format: 'esm',
-                sourcemap: true,
-            },
-        ],
-        plugins: [
-            peerDepsExternal(),
-            resolve({
-                browser: true,
-            }),
-            commonjs(),
-            typescript({
-                tsconfig: './tsconfig.json',
-                target: 'ES2018',
-            }),
-            babel(babelConfig),
-        ],
-        external: [
-            'react',
-            'react-dom',
-            '@mui/material',
-            '@mui/icons-material',
-            './index'
         ],
     },
 
-    // Vanilla JS build - ES5 compatible
+    // CDN: one self-contained, minified script that injects its own styles.
     {
-        input: 'src/vanilla.js',
+        input: 'src/cdn.ts',
         onwarn,
-        output: [
-            {
-                file: 'dist/vanilla.js',
-                format: 'umd',
-                name: 'GuideMeFast',
-                sourcemap: true,
-            },
-            {
-                file: 'dist/vanilla.esm.js',
-                format: 'esm',
-                sourcemap: true,
-            },
-        ],
-        plugins: [
-            resolve({
-                browser: true,
-            }),
-            commonjs(),
-            babel({
-                exclude: 'node_modules/**',
-                babelHelpers: 'bundled',
-                presets: [
-                    [
-                        '@babel/preset-env',
-                        {
-                            targets: {
-                                browsers: ['ie >= 11']
-                            }
-                        }
-                    ]
-                ]
-            }),
-            postcss({
-                extract: false,
-                inject: true,
-                minimize: true,
-            }),
-        ],
-    },
-
-    // CDN build (includes CSS) - ES5 compatible
-    {
-        input: 'src/cdn.js',
-        onwarn,
+        plugins: [cssAsString(), resolve(), ts(), defineVersion()],
         output: {
             file: 'dist/guidemefast.min.js',
-            format: 'umd',
+            format: 'iife',
             name: 'GuideMeFast',
+            exports: 'default',
             sourcemap: true,
+            banner,
+            plugins: [terser({ format: { comments: /^!/ } })],
         },
-        plugins: [
-            resolve({
-                browser: true,
-            }),
-            commonjs(),
-            babel({
-                exclude: 'node_modules/**',
-                babelHelpers: 'bundled',
-                presets: [
-                    [
-                        '@babel/preset-env',
-                        {
-                            targets: {
-                                browsers: ['ie >= 11']
-                            }
-                        }
-                    ]
-                ]
-            }),
-            postcss({
-                extract: false,
-                inject: true,
-                minimize: true,
-            }),
-        ],
     },
 
-    // Type definitions
-    {
-        input: 'dist/index.d.ts',
-        onwarn,
-        output: [{ file: 'dist/index.d.ts', format: 'esm' }],
-        plugins: [dts()],
-        external: [/\.css$/],
-    },
+    // Type declarations, one bundle per entry point.
+    ...Object.keys(input).map((name) => ({
+        input: input[name],
+        external: (id) => external(id) || id.endsWith('.css'),
+        plugins: [dts({ tsconfig: './tsconfig.build.json' })],
+        output: { file: `dist/${name}.d.ts`, format: 'es' },
+    })),
 ];
