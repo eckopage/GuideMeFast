@@ -36,6 +36,11 @@ describe('translations', () => {
         expect(pickText('next', t, { next: 'Tour' }, { next: 'Step' })).toBe('Step');
     });
 
+    it('bundles English, Polish, Spanish, French, German, Italian, Portuguese and Arabic', () => {
+        expect(Object.keys(defaultTranslations).sort()).toEqual(['ar', 'de', 'en', 'es', 'fr', 'it', 'pl', 'pt']);
+        expect(resolveTranslations('pt-BR').next).toBe('Próximo');
+    });
+
     it('knows right-to-left locales', () => {
         expect(isRtlLocale('ar')).toBe(true);
         expect(isRtlLocale('he-IL')).toBe(true);
