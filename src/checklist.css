@@ -1,0 +1,469 @@
+/*!
+ * GuideMeFast checklist. Works with or without styles.css.
+ * Override the variables on `.guidemefast-checklist` or pass `cssVariables`.
+ */
+
+.guidemefast-checklist {
+    --gmf-primary: #4f46e5;
+    --gmf-primary-hover: #4338ca;
+    --gmf-primary-contrast: #ffffff;
+    --gmf-focus-ring: rgba(79, 70, 229, 0.45);
+    --gmf-surface: #ffffff;
+    --gmf-text: #0f172a;
+    --gmf-text-muted: #64748b;
+    --gmf-border: rgba(15, 23, 42, 0.08);
+    --gmf-secondary-bg: #f1f5f9;
+    --gmf-secondary-hover: #e2e8f0;
+    --gmf-progress-track: rgba(79, 70, 229, 0.12);
+    --gmf-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.28), 0 8px 16px -8px rgba(15, 23, 42, 0.12);
+    --gmf-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --gmf-radius: 16px;
+    --gmf-button-radius: 10px;
+    --gmf-easing: cubic-bezier(0.22, 1, 0.36, 1);
+
+    font: 14px/1.5 var(--gmf-font);
+    color: var(--gmf-text);
+    text-align: start;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+.guidemefast-checklist *,
+.guidemefast-checklist *::before,
+.guidemefast-checklist *::after {
+    box-sizing: border-box;
+}
+
+/* Themes: the same values as in styles.css. */
+
+.guidemefast-theme-dark {
+    --gmf-primary: #818cf8;
+    --gmf-primary-hover: #a5b4fc;
+    --gmf-primary-contrast: #0b1020;
+    --gmf-focus-ring: rgba(129, 140, 248, 0.5);
+    --gmf-surface: #111827;
+    --gmf-text: #f1f5f9;
+    --gmf-text-muted: #94a3b8;
+    --gmf-border: rgba(255, 255, 255, 0.08);
+    --gmf-secondary-bg: #1f2937;
+    --gmf-secondary-hover: #374151;
+    --gmf-progress-track: rgba(129, 140, 248, 0.18);
+    --gmf-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+    .guidemefast-theme-auto {
+        --gmf-primary: #818cf8;
+        --gmf-primary-hover: #a5b4fc;
+        --gmf-primary-contrast: #0b1020;
+        --gmf-focus-ring: rgba(129, 140, 248, 0.5);
+        --gmf-surface: #111827;
+        --gmf-text: #f1f5f9;
+        --gmf-text-muted: #94a3b8;
+        --gmf-border: rgba(255, 255, 255, 0.08);
+        --gmf-secondary-bg: #1f2937;
+        --gmf-secondary-hover: #374151;
+        --gmf-progress-track: rgba(129, 140, 248, 0.18);
+        --gmf-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+}
+
+.guidemefast-theme-material {
+    --gmf-primary: #1976d2;
+    --gmf-primary-hover: #1565c0;
+    --gmf-focus-ring: rgba(25, 118, 210, 0.4);
+    --gmf-progress-track: rgba(25, 118, 210, 0.16);
+    --gmf-font: Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --gmf-radius: 8px;
+    --gmf-button-radius: 4px;
+}
+
+/* Placement */
+
+.guidemefast-checklist-bottom-right,
+.guidemefast-checklist-bottom-left {
+    position: fixed;
+    bottom: 20px;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 9001;
+}
+
+.guidemefast-checklist-bottom-right,
+.guidemefast-checklist-bottom-left[dir='rtl'] {
+    right: 20px;
+    left: auto;
+}
+
+.guidemefast-checklist-bottom-left,
+.guidemefast-checklist-bottom-right[dir='rtl'] {
+    right: auto;
+    left: 20px;
+}
+
+/* Launcher */
+
+.guidemefast-checklist button,
+.guidemefast-checklist a {
+    margin: 0;
+    font: inherit;
+    text-align: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-appearance: none;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.guidemefast-checklist button:focus-visible,
+.guidemefast-checklist a:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--gmf-focus-ring);
+}
+
+.guidemefast-checklist .guidemefast-checklist-launcher {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 18px 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--gmf-primary);
+    box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.5);
+    color: var(--gmf-primary-contrast);
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 150ms ease;
+}
+
+[dir='rtl'] > .guidemefast-checklist-launcher {
+    padding: 0 14px 0 18px;
+}
+
+.guidemefast-checklist-launcher:hover {
+    background: var(--gmf-primary-hover);
+}
+
+.guidemefast-checklist .guidemefast-checklist-launcher:focus-visible {
+    box-shadow: 0 0 0 2px var(--gmf-surface), 0 0 0 5px var(--gmf-primary);
+}
+
+.guidemefast-checklist-launcher > span {
+    margin-inline-start: 10px;
+}
+
+.guidemefast-checklist-badge {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+}
+
+/* Panel */
+
+.guidemefast-checklist-panel {
+    padding: 20px;
+    background: var(--gmf-surface);
+    border: 1px solid var(--gmf-border);
+    border-radius: var(--gmf-radius);
+}
+
+.guidemefast-checklist-launcher + .guidemefast-checklist-panel {
+    position: absolute;
+    right: 0;
+    bottom: 60px;
+    display: none;
+    width: 340px;
+    max-width: calc(100vw - 40px);
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    box-shadow: var(--gmf-shadow);
+    animation: guidemefast-checklist-enter 240ms var(--gmf-easing);
+}
+
+.guidemefast-checklist-bottom-left > .guidemefast-checklist-panel,
+.guidemefast-checklist-bottom-right[dir='rtl'] > .guidemefast-checklist-panel {
+    right: auto;
+    left: 0;
+}
+
+.guidemefast-checklist-bottom-left[dir='rtl'] > .guidemefast-checklist-panel {
+    right: 0;
+    left: auto;
+}
+
+.guidemefast-checklist-open > .guidemefast-checklist-panel {
+    display: block;
+}
+
+.guidemefast-checklist-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.guidemefast-checklist-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 650;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: var(--gmf-text);
+}
+
+.guidemefast-checklist .guidemefast-checklist-close {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-inline-start: 8px;
+    margin-inline-end: -6px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--gmf-text-muted);
+}
+
+.guidemefast-checklist-description {
+    margin: 4px 0 0;
+    color: var(--gmf-text-muted);
+}
+
+.guidemefast-checklist-status {
+    margin: 12px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--gmf-primary);
+}
+
+.guidemefast-checklist-track {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--gmf-progress-track);
+}
+
+.guidemefast-checklist-track > div {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--gmf-primary);
+    transition: width 500ms var(--gmf-easing);
+}
+
+/* Items */
+
+.guidemefast-checklist-items {
+    margin: 12px -8px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.guidemefast-checklist-items > li {
+    margin: 0;
+    padding: 0;
+}
+
+.guidemefast-checklist .guidemefast-checklist-item {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+    padding: 9px 8px;
+    border: 0;
+    border-radius: var(--gmf-button-radius);
+    background: transparent;
+    color: var(--gmf-text);
+}
+
+.guidemefast-checklist button.guidemefast-checklist-item:hover,
+.guidemefast-checklist a.guidemefast-checklist-item:hover,
+.guidemefast-checklist .guidemefast-checklist-close:hover {
+    background: var(--gmf-secondary-bg);
+    color: var(--gmf-text);
+}
+
+.guidemefast-checklist-check {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-inline-end: 12px;
+    border: 2px solid var(--gmf-text-muted);
+    border-radius: 50%;
+    color: transparent;
+}
+
+.guidemefast-checklist-done .guidemefast-checklist-check {
+    border-color: var(--gmf-primary);
+    background: var(--gmf-primary);
+    color: var(--gmf-primary-contrast);
+    animation: guidemefast-checklist-pop 320ms var(--gmf-easing);
+}
+
+.guidemefast-checklist-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.guidemefast-checklist-label {
+    display: block;
+    font-weight: 600;
+    line-height: 22px;
+}
+
+.guidemefast-checklist-done .guidemefast-checklist-label {
+    font-weight: 500;
+    color: var(--gmf-text-muted);
+}
+
+.guidemefast-checklist-hint {
+    display: block;
+    font-size: 13px;
+    color: var(--gmf-text-muted);
+}
+
+.guidemefast-checklist .guidemefast-checklist-dismiss {
+    display: block;
+    min-height: 32px;
+    margin: 8px auto -8px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--gmf-button-radius);
+    background: transparent;
+    color: var(--gmf-text-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.guidemefast-checklist .guidemefast-checklist-dismiss:hover {
+    color: var(--gmf-text);
+}
+
+/* Everything is done */
+
+.guidemefast-checklist-complete .guidemefast-checklist-dismiss {
+    width: 100%;
+    min-height: 36px;
+    margin: 12px 0 0;
+    background: var(--gmf-primary);
+    color: var(--gmf-primary-contrast);
+    font-weight: 600;
+    text-align: center;
+}
+
+.guidemefast-checklist-complete .guidemefast-checklist-dismiss:hover {
+    background: var(--gmf-primary-hover);
+    color: var(--gmf-primary-contrast);
+}
+
+.guidemefast-checklist-celebrate .guidemefast-checklist-check::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin: -2px;
+    border-radius: 50%;
+    opacity: 0;
+    box-shadow: 0 -20px #f59e0b, 17px -10px #ec4899, 17px 10px #10b981, 0 20px #f59e0b, -17px 10px #ec4899,
+        -17px -10px #10b981;
+    pointer-events: none;
+    animation: guidemefast-checklist-spark 700ms 200ms ease-out;
+}
+
+.guidemefast-checklist-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+@keyframes guidemefast-checklist-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+}
+
+@keyframes guidemefast-checklist-pop {
+    from {
+        transform: scale(0.5);
+    }
+    60% {
+        transform: scale(1.15);
+    }
+}
+
+@keyframes guidemefast-checklist-spark {
+    from {
+        opacity: 1;
+        transform: scale(0.3);
+    }
+    to {
+        opacity: 0;
+        transform: scale(1.3);
+    }
+}
+
+@media (pointer: coarse) {
+    .guidemefast-checklist .guidemefast-checklist-close {
+        width: 44px;
+        height: 44px;
+        margin-top: -8px;
+        margin-bottom: -8px;
+        margin-inline-end: -14px;
+    }
+
+    .guidemefast-checklist .guidemefast-checklist-item,
+    .guidemefast-checklist .guidemefast-checklist-dismiss {
+        min-height: 44px;
+    }
+
+    .guidemefast-checklist .guidemefast-checklist-item {
+        padding: 11px 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .guidemefast-checklist *,
+    .guidemefast-checklist .guidemefast-checklist-check::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+@media (forced-colors: active) {
+    .guidemefast-checklist-track,
+    .guidemefast-checklist .guidemefast-checklist-launcher,
+    .guidemefast-checklist .guidemefast-checklist-dismiss {
+        border: 1px solid CanvasText;
+    }
+
+    .guidemefast-checklist-track > div,
+    .guidemefast-checklist-done .guidemefast-checklist-check {
+        background: Highlight;
+    }
+
+    .guidemefast-checklist button:focus-visible,
+    .guidemefast-checklist a:focus-visible {
+        outline: 3px solid Highlight;
+    }
+}
+
+@media print {
+    .guidemefast-checklist-bottom-right,
+    .guidemefast-checklist-bottom-left {
+        display: none;
+    }
+}
