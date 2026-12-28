@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GuideMeFast in Internet Explorer 11</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f6f7fb; color: #0f172a; font: 15px/1.5 'Segoe UI', Roboto, Arial, sans-serif; }
+        .page { max-width: 880px; margin: 0 auto; padding: 24px 20px 60px; }
+        .bar { overflow: hidden; margin-bottom: 24px; }
+        .brand { float: left; font-size: 18px; font-weight: 700; line-height: 38px; }
+        .bar button { float: right; margin-left: 8px; }
+        button, select { font: inherit; height: 38px; padding: 0 14px; border: 1px solid #d5d9e4; border-radius: 8px; background: #ffffff; color: inherit; cursor: pointer; }
+        button:focus, select:focus, input:focus { outline: 2px solid #4f46e5; }
+        .primary { border-color: #4f46e5; background: #4f46e5; color: #ffffff; }
+        .card { margin-bottom: 16px; padding: 18px; border: 1px solid #e7e9f0; border-radius: 12px; background: #ffffff; }
+        .card h2 { margin: 0 0 8px; font-size: 16px; }
+        .card p { margin: 0 0 12px; color: #64748b; }
+        .options label { display: inline-block; margin-right: 16px; }
+        .tall { height: 700px; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <div class="bar" id="bar">
+        <span class="brand">Ledger</span>
+        <button type="button" id="start" class="primary">Start the tour</button>
+        <button type="button" id="again">Start over</button>
+    </div>
+
+    <div class="card options">
+        <h2>Options</h2>
+        <label>Theme
+            <select id="theme">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="material">Material</option>
+            </select>
+        </label>
+        <label>Language
+            <select id="locale">
+                <option value="en">English</option>
+                <option value="pl">Polski</option>
+                <option value="ar">العربية</option>
+            </select>
+        </label>
+        <label>Brand color
+            <select id="brand">
+                <option value="">Default</option>
+                <option value="#e11d48">Red</option>
+            </select>
+        </label>
+        <label>Backdrop
+            <select id="backdrop">
+                <option value="0.65">Default</option>
+                <option value="0.3">Light</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="card" id="report">
+        <h2>Monthly report</h2>
+        <p>Everything booked in June, by account.</p>
+        <svg id="chart" width="260" height="80" viewBox="0 0 260 80" role="img" aria-label="Bookings by week">
+            <rect x="10" y="40" width="40" height="40" fill="#c7d2fe"></rect>
+            <rect x="70" y="20" width="40" height="60" fill="#a5b4fc"></rect>
+            <rect x="130" y="30" width="40" height="50" fill="#818cf8"></rect>
+            <rect x="190" y="5" width="40" height="75" fill="#4f46e5"></rect>
+        </svg>
+    </div>
+
+    <div class="card">
+        <h2>Export</h2>
+        <p id="export-status">Nothing exported yet.</p>
+        <button type="button" id="export">Export to CSV</button>
+    </div>
+
+    <div class="tall"></div>
+
+    <div class="card" id="footer">
+        <h2>Need help?</h2>
+        <p>Call the finance desk.</p>
+    </div>
+</div>
+
+<script src="../dist/guidemefast.legacy.min.js"></script>
+<script>
+    (function () {
+        var tour = null;
+
+        function byId(id) {
+            return document.getElementById(id);
+        }
+
+        function createTour() {
+            var brand = byId('brand').value;
+            return new GuideMeFast({
+                id: 'legacy-demo',
+                persist: true,
+                theme: byId('theme').value,
+                locale: byId('locale').value,
+                backdropOpacity: Number(byId('backdrop').value),
+                cssVariables: brand ? { '--gmf-primary': brand } : undefined,
+                steps: [
+                    {
+                        id: 'welcome',
+                        title: 'Welcome to Ledger',
+                        content: 'A short look around, in the browser you have to use.'
+                    },
+                    {
+                        id: 'chart',
+                        target: '#chart',
+                        title: 'Bookings by week',
+                        content: 'SVG elements can be highlighted too.',
+                        placement: 'right'
+                    },
+                    {
+                        id: 'export',
+                        target: '#export',
+                        title: 'Try the export',
+                        content: 'Click <strong>Export to CSV</strong> to continue.',
+                        advanceOn: 'click'
+                    },
+                    {
+                        id: 'footer',
+                        target: '#footer',
+                        title: 'Need help?',
+                        content: 'The page scrolls to the step.'
+                    }
+                ],
+                onClose: function (reason) {
+                    document.body.setAttribute('data-last-close', reason);
+                }
+            });
+        }
+
+        function replaceTour() {
+            if (tour) {
+                tour.destroy();
+            }
+            tour = window.demoTour = createTour();
+        }
+
+        byId('start').addEventListener('click', function () {
+            replaceTour();
+            tour.start();
+        });
+        byId('again').addEventListener('click', function () {
+            replaceTour();
+            tour.restart();
+        });
+        byId('export').addEventListener('click', function () {
+            byId('export-status').innerText = 'Exported ledger.csv';
+        });
+
+        // Continue after a reload.
+        replaceTour();
+        tour.resume();
+    })();
+</script>
+</body>
+</html>
