@@ -539,3 +539,19 @@ describe('AI', () => {
         await expect(tour.generateTourFromPage()).rejects.toThrow('AI service not enabled');
     });
 });
+
+describe('config defaults', () => {
+    it('treats undefined as "use the default", also when an option is taken away', async () => {
+        const t = await startTour({ zIndex: undefined, showProgress: false });
+        expect(t.config.zIndex).toBe(9999);
+        t.updateConfig({ showProgress: undefined });
+        expect(t.config.showProgress).toBe(true);
+        expect(tooltip().querySelector('.guidemefast-progress')).not.toBeNull();
+    });
+
+    it('ignores an event passed by onclick={tour.start}', async () => {
+        tour = new EnhancedGuideMeFast({ steps: steps() });
+        await tour.start(new Event('click') as unknown as number);
+        expect(tour.currentStep).toBe(0);
+    });
+});

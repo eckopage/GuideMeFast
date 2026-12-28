@@ -7,6 +7,7 @@ on:
       - 'README.md'
       - 'CHANGELOG.md'
       - 'docs/**'
+      - 'site/**'
       - '.gitignore'
       - 'LICENSE'
   pull_request:
@@ -159,6 +160,35 @@ jobs:
             "dist/material-ui.d.ts"
             "dist/styles.css"
             "dist/guidemefast.min.js"
+            "dist/guidemefast-extras.min.js"
+            "dist/guidemefast-builder.min.js"
+            "dist/guidemefast.legacy.min.js"
+            "dist/hints.css"
+            "dist/checklist.css"
+            "dist/hints.cjs"
+            "dist/hints.esm.js"
+            "dist/hints.d.ts"
+            "dist/checklist.cjs"
+            "dist/checklist.esm.js"
+            "dist/checklist.d.ts"
+            "dist/analytics.cjs"
+            "dist/analytics.esm.js"
+            "dist/analytics.d.ts"
+            "dist/vue.cjs"
+            "dist/vue.esm.js"
+            "dist/vue.d.ts"
+            "dist/svelte.cjs"
+            "dist/svelte.esm.js"
+            "dist/svelte.d.ts"
+            "dist/angular.cjs"
+            "dist/angular.esm.js"
+            "dist/angular.d.ts"
+            "dist/testing.cjs"
+            "dist/testing.esm.js"
+            "dist/testing.d.ts"
+            "dist/builder.cjs"
+            "dist/builder.esm.js"
+            "dist/builder.d.ts"
           )
           
           for file in "${REQUIRED_FILES[@]}"; do
@@ -374,11 +404,15 @@ jobs:
       - name: Check bundle size
         run: npm run size
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Check that the legacy bundle is ES5
+        run: npm run check:es5
 
-      - name: Run end-to-end tests (Chromium, Firefox, WebKit)
-        run: npm run test:e2e
+      - name: Upload the build for the browser tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 1
 
       - name: Verify build output
         run: |
@@ -395,6 +429,35 @@ jobs:
             "dist/material-ui.d.ts"
             "dist/styles.css"
             "dist/guidemefast.min.js"
+            "dist/guidemefast-extras.min.js"
+            "dist/guidemefast-builder.min.js"
+            "dist/guidemefast.legacy.min.js"
+            "dist/hints.css"
+            "dist/checklist.css"
+            "dist/hints.cjs"
+            "dist/hints.esm.js"
+            "dist/hints.d.ts"
+            "dist/checklist.cjs"
+            "dist/checklist.esm.js"
+            "dist/checklist.d.ts"
+            "dist/analytics.cjs"
+            "dist/analytics.esm.js"
+            "dist/analytics.d.ts"
+            "dist/vue.cjs"
+            "dist/vue.esm.js"
+            "dist/vue.d.ts"
+            "dist/svelte.cjs"
+            "dist/svelte.esm.js"
+            "dist/svelte.d.ts"
+            "dist/angular.cjs"
+            "dist/angular.esm.js"
+            "dist/angular.d.ts"
+            "dist/testing.cjs"
+            "dist/testing.esm.js"
+            "dist/testing.d.ts"
+            "dist/builder.cjs"
+            "dist/builder.esm.js"
+            "dist/builder.d.ts"
           )
           
           for file in "${REQUIRED_FILES[@]}"; do
@@ -415,6 +478,53 @@ jobs:
           echo "- ESLint checks: ✅" 
           echo "- Unit tests: ✅"
           echo "- Build output: ✅"
+
+  # The build in real browsers, on the systems people use them on.
+  e2e:
+    needs: test-only
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 'Linux: Chromium, Pixel', os: ubuntu-latest, install: chromium, projects: '--project=chromium --project=mobile-chrome' }
+          - { name: 'Linux: Firefox', os: ubuntu-latest, install: firefox, projects: '--project=firefox' }
+          - { name: 'macOS: Safari engine, iPhone', os: macos-latest, install: webkit, projects: '--project=webkit --project=mobile-safari' }
+          - { name: 'macOS: Firefox', os: macos-latest, install: firefox, projects: '--project=firefox' }
+          - { name: 'Windows: Edge, Chrome', os: windows-latest, install: 'chromium chrome msedge', projects: '--project=edge --project=chrome', branded: '1' }
+
+    name: e2e (${{ matrix.name }})
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download the build
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Build the website
+        run: npm run site:build -- --strict
+
+      - name: Install browsers
+        run: npx playwright install --with-deps ${{ matrix.install }}
+
+      - name: Run end-to-end tests
+        run: npx playwright test ${{ matrix.projects }}
+        env:
+          E2E_BRANDED: ${{ matrix.branded }}
 
   # Manual: publish an existing tag to npm and create its GitHub release.
   publish-tag:

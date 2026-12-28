@@ -1,0 +1,338 @@
+---
+title: GuideMeFast: product tours for any web app
+description: Open source product tours for vanilla JS, React, Vue, Svelte, Angular and Material-UI. Under 15 KB gzipped, accessible, no dependencies, MIT license.
+css: app
+js: vendor/guidemefast.min, app, demo
+bodyClass: page-home
+---
+<main id="main">
+    <section class="hero" aria-labeledby="hero-title">
+        <div class="wrap hero-intro">
+            <h1 id="hero-title">Show people <span class="spot">where to click</span></h1>
+            <div class="hero-copy">
+                <p>GuideMeFast adds product tours to any web app. It highlights one element, explains it, and moves on once the user has done the step. One small TypeScript engine, no dependencies, MIT license.</p>
+                <div class="install">
+                    <code id="install-command">npm install guidemefast</code>
+                    <button type="button" class="js-only" data-copy="#install-command">Copy</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="wrap">
+            <div class="demo" id="demo">
+                <div class="demo-controls" id="demo-look">
+                    <label>Tour theme
+                        <select id="demo-theme">
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                            <option value="material">Material</option>
+                        </select>
+                    </label>
+                    <label>Language
+                        <select id="demo-locale">
+                            <option value="en">English</option>
+                            <option value="pl" lang="pl">Polski</option>
+                            <option value="es" lang="es">Español</option>
+                            <option value="ar" lang="ar">العربية</option>
+                        </select>
+                    </label>
+                    <button type="button" class="button js-only" id="demo-start">Start the tour</button>
+                </div>
+                {{app}}
+            </div>
+            <div class="demo-notes">
+                <p>This is a working page, not a video. Choose Editor or Viewer in the first step and the tour takes a different path.</p>
+                <p class="demo-event js-only"><code>onEvent</code> <span id="demo-event">Start the tour to see what your analytics would receive.</span></p>
+            </div>
+        </div>
+    </section>
+
+    <section class="wrap section" aria-labeledby="stack-title">
+        <div class="section-head">
+            <h2 id="stack-title">Use it from your stack</h2>
+            <p>Steps are plain objects, so the same tour works everywhere. Only the way you start it differs.</p>
+        </div>
+        <div class="tabs" data-tabs>
+            <section id="stack-vanilla" data-tab="Vanilla JS">
+                <h3>Vanilla JS</h3>
+```js
+import GuideMeFast from 'guidemefast/vanilla';
+import 'guidemefast/styles.css';
+
+const tour = new GuideMeFast({
+    steps: [
+        { target: '#search', title: 'Search', content: 'Find any report from here.' },
+        { target: '#new-report', title: 'Create', content: 'Click the button.', advanceOn: 'click' },
+    ],
+});
+
+document.querySelector('#help').addEventListener('click', () => tour.start());
+```
+            </section>
+            <section id="stack-react" data-tab="React">
+                <h3>React</h3>
+```tsx
+import { useState } from 'react';
+import { GuideMeFast, type TourConfig } from 'guidemefast';
+import 'guidemefast/styles.css';
+
+const tour: TourConfig = {
+    steps: [
+        { target: '#search', title: 'Search', content: 'Find any report from here.' },
+        { target: '#new-report', title: 'Create', content: 'Click the button.', advanceOn: 'click' },
+    ],
+};
+
+export function Help() {
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <button onClick={() => setOpen(true)}>Take the tour</button>
+            <GuideMeFast isOpen={open} config={tour} onClose={() => setOpen(false)} />
+        </>
+    );
+}
+```
+            </section>
+            <section id="stack-vue" data-tab="Vue">
+                <h3>Vue</h3>
+```vue
+<script setup>
+import { useGuideMeFast } from 'guidemefast/vue';
+import 'guidemefast/styles.css';
+
+const { start } = useGuideMeFast({
+    steps: [
+        { target: '#search', title: 'Search', content: 'Find any report from here.' },
+        { target: '#new-report', title: 'Create', content: 'Click the button.', advanceOn: 'click' },
+    ],
+});
+</script>
+
+<template>
+    <button @click="start()">Take the tour</button>
+</template>
+```
+            </section>
+            <section id="stack-svelte" data-tab="Svelte">
+                <h3>Svelte</h3>
+```svelte
+<script>
+    import { onDestroy } from 'svelte';
+    import { createTour } from 'guidemefast/svelte';
+    import 'guidemefast/styles.css';
+
+    const tour = createTour({
+        steps: [
+            { target: '#search', title: 'Search', content: 'Find any report from here.' },
+            { target: '#new-report', title: 'Create', content: 'Click the button.', advanceOn: 'click' },
+        ],
+    });
+    onDestroy(tour.destroy);
+</script>
+
+<button onclick={() => tour.start()}>Take the tour</button>
+```
+            </section>
+            <section id="stack-angular" data-tab="Angular">
+                <h3>Angular</h3>
+```ts
+import { Component } from '@angular/core';
+import { injectGuideMeFast } from 'guidemefast/angular';
+
+// Add guidemefast/styles.css to "styles" in angular.json.
+@Component({
+    selector: 'app-help',
+    template: `<button (click)="tour.start()">Take the tour</button>`,
+})
+export class HelpComponent {
+    tour = injectGuideMeFast({
+        steps: [
+            { target: '#search', title: 'Search', content: 'Find any report from here.' },
+            { target: '#new-report', title: 'Create', content: 'Click the button.', advanceOn: 'click' },
+        ],
+    });
+}
+```
+            </section>
+            <section id="stack-mui" data-tab="Material-UI">
+                <h3>Material-UI</h3>
+```tsx
+import { useState } from 'react';
+import Button from '@mui/material/Button';
+import { MaterialUITour } from 'guidemefast/material-ui';
+import 'guidemefast/styles.css';
+
+export function Help() {
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <Button onClick={() => setOpen(true)}>Take the tour</Button>
+            {/* Colors, type and corners come from your MUI theme. */}
+            <MaterialUITour isOpen={open} config={tour} onClose={() => setOpen(false)} />
+        </>
+    );
+}
+```
+            </section>
+            <section id="stack-cdn" data-tab="CDN">
+                <h3>CDN</h3>
+```html
+<script src="https://unpkg.com/guidemefast@5/dist/guidemefast.min.js"></script>
+<script>
+    const tour = new GuideMeFast({
+        steps: [
+            { target: '#search', title: 'Search', content: 'Find any report from here.' },
+            { target: '#new-report', title: 'Create', content: 'Click the button.', advanceOn: 'click' },
+        ],
+    });
+    document.querySelector('#help').addEventListener('click', () => tour.start());
+</script>
+```
+            </section>
+        </div>
+    </section>
+
+    <section class="section section-tint" aria-labeledby="flow-title">
+        <div class="wrap">
+            <div class="section-head">
+                <h2 id="flow-title">Tours that keep up with a real app</h2>
+                <p>Menus open late, users wander off, and not everybody has the same buttons. These options deal with that. The <a href="docs/tours.html">tour guide</a> covers each one.</p>
+            </div>
+            <div class="rows">
+                <article class="row">
+                    <div>
+                        <h3>Wait for the real action</h3>
+                        <p>The user clicks the actual button instead of Next. Here the tour moves on once the field holds a valid address.</p>
+                    </div>
+```js
+{
+    target: '#email',
+    content: 'Enter the address of a teammate.',
+    advanceOn: { event: 'change', when: (e) => e.target.validity.valid },
+}
+```
+                </article>
+                <article class="row">
+                    <div>
+                        <h3>Give each user their own path</h3>
+                        <p>Leave steps out for people who cannot use them, or jump to another step. The step counter adjusts itself.</p>
+                    </div>
+```js
+{
+    target: '#plan',
+    content: 'Choose a plan.',
+    interactive: true,
+    nextStep: () => (plan.value === 'team' ? 'invite' : 'finish'),
+},
+{
+    id: 'invite',
+    target: '#invite',
+    content: 'Invite your team.',
+    showIf: ({ user }) => user.role === 'admin',
+}
+```
+                </article>
+                <article class="row">
+                    <div>
+                        <h3>Continue on the next page</h3>
+                        <p>Give a step a <code>url</code> and the tour goes there. Call <code>resume()</code> when a page loads to pick it up again.</p>
+                    </div>
+```js
+const tour = new GuideMeFast({
+    id: 'setup',
+    steps: [
+        { url: '/projects', target: '#new', content: 'Add a project.' },
+        { url: '/settings', target: '#billing', content: 'Set up billing.' },
+    ],
+});
+tour.resume();
+```
+                </article>
+                <article class="row">
+                    <div>
+                        <h3>Cope with late and missing elements</h3>
+                        <p>Wait for content that is still loading. If it never arrives, center the step, skip it or close the tour.</p>
+                    </div>
+```js
+{
+    target: '#results',
+    content: 'Your results appear here.',
+    waitForTarget: 8000,
+    onMissingTarget: 'skip',
+}
+```
+                </article>
+                <article class="row">
+                    <div>
+                        <h3>See where people drop off</h3>
+                        <p>One callback reports every view, the time spent on it, and how the tour ended. Send it to the analytics tool you already use.</p>
+                    </div>
+```js
+onEvent: ({ type, stepId, stepDuration, reason }) => {
+    track(type, { stepId, stepDuration, reason });
+}
+```
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="wrap section" aria-labeledby="more-title">
+        <div class="section-head">
+            <h2 id="more-title">For the moments between tours</h2>
+            <p>Separate files, so you only ship them if you use them.</p>
+        </div>
+        <dl class="addons">
+            <div>
+                <dt>Hints</dt>
+                <dd>Small beacons next to a feature. The user opens the explanation when they want it.</dd>
+                <dd><a href="playground.html#preset=hints">Try hints</a></dd>
+            </div>
+            <div>
+                <dt>Checklist</dt>
+                <dd>A list of first tasks that remembers what is done. Each task can start its own tour.</dd>
+                <dd><a href="playground.html#preset=checklist">Try the checklist</a></dd>
+            </div>
+            <div>
+                <dt>Visual builder</dt>
+                <dd>Pick elements on your page, write the text next to them, and copy the finished steps into your code.</dd>
+                <dd><a href="playground.html#preset=basic">Open it in the playground</a></dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="section section-tint" aria-label="Size, accessibility and browsers">
+        <div class="wrap facts">
+            <div>
+                <h2>What it weighs</h2>
+                {{sizes}}
+                <p class="small">Measured from this build, minified and gzipped. The main file includes its styles.</p>
+            </div>
+            <div>
+                <h2>Works without a mouse</h2>
+                <table class="keys">
+                    <caption class="sr-only">Keyboard controls</caption>
+                    <tbody>
+                        <tr><th scope="row"><kbd>→</kbd> <kbd>Enter</kbd> <kbd>Space</kbd></th><td>Next step</td></tr>
+                        <tr><th scope="row"><kbd>←</kbd></th><td>Previous step</td></tr>
+                        <tr><th scope="row"><kbd>Esc</kbd></th><td>Close</td></tr>
+                        <tr><th scope="row"><kbd>Tab</kbd></th><td>Move within the step</td></tr>
+                    </tbody>
+                </table>
+                <p>Each step is a labeled dialog. It takes focus, announces changes to screen readers, and gives focus back when it closes. Reduced motion, forced colors and right-to-left layouts are supported.</p>
+                <p>Tested in Chromium, Firefox and WebKit, on desktop and mobile screens. Supports Chrome and Edge 80, Firefox 78, Safari 14 and later. A separate file covers Internet Explorer 11 on a best-effort basis: see <a href="docs/browser-support.html">browser support</a>.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="wrap section closing" aria-labeledby="compare-title">
+        <div>
+            <h2 id="compare-title">Is it the right one for you?</h2>
+            <p>Intro.js, Shepherd, Driver.js and React Joyride solve the same problem. The comparison sets out how they differ in license, size and features.</p>
+        </div>
+        <ul class="link-list">
+            {{compareLinks}}
+        </ul>
+    </section>
+</main>

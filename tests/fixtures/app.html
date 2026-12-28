@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Fixture: app</title>
+        <link rel="icon" href="data:," />
+    </head>
+    <body>
+        <button id="search">Search</button>
+        <button class="card">Card 1</button>
+        <button class="card">Card 2</button>
+        <button id="menu-button" onclick="document.getElementById('menu').hidden = false">Menu</button>
+        <ul id="menu" hidden>
+            <li id="export">Export</li>
+        </ul>
+        <script>
+            // Rendered late, like data that has to be fetched first.
+            setTimeout(() => {
+                document.body.insertAdjacentHTML('beforeend', '<p id="late">Loaded</p>');
+            }, 300);
+        </script>
+    </body>
+</html>

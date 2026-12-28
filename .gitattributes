@@ -1,0 +1,3 @@
+# The same line endings everywhere: build scripts and tests read the sources as text.
+* text=auto eol=lf
+*.png binary

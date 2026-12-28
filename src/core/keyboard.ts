@@ -10,6 +10,8 @@ export interface KeyboardControllable {
     close(reason?: 'escape' | 'close'): unknown;
     complete(): unknown;
     isLastStep(): boolean;
+    /** `false` while the step waits for the user to do something else than press Next. */
+    canGoNext?(): boolean;
 }
 
 export const DEFAULT_SHORTCUTS: KeyboardShortcuts = {
@@ -120,9 +122,12 @@ export class KeyboardNavigationService {
         }
 
         const shortcuts = this.shortcuts;
+        const mayAdvance = !this.tour.canGoNext || this.tour.canGoNext();
         let handled = true;
 
-        if (shortcuts.finish.indexOf(key) !== -1 && this.tour.isLastStep()) {
+        if (!mayAdvance && (shortcuts.next.indexOf(key) !== -1 || shortcuts.finish.indexOf(key) !== -1)) {
+            handled = false;
+        } else if (shortcuts.finish.indexOf(key) !== -1 && this.tour.isLastStep()) {
             this.tour.complete();
         } else if (shortcuts.next.indexOf(key) !== -1) {
             this.tour.next();

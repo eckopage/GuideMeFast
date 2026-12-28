@@ -75,7 +75,10 @@ function DialogTour({ isOpen, config, onClose }: Omit<MaterialUITourProps, 'vari
     const theme = useTheme();
     const [index, setIndex] = useState(0);
     const [loading, setLoading] = useState(false);
-    const { steps, locale, translations, customTexts, showProgress = true, showStepNumbers = true } = config;
+    const { locale, translations, customTexts, showProgress = true, showStepNumbers = true } = config;
+    const steps = config.steps.filter(
+        (item, stepIndex) => !item.showIf || item.showIf({ user: {}, stepIndex }),
+    );
 
     const latest = useRef({ config, onClose });
     latest.current = { config, onClose };

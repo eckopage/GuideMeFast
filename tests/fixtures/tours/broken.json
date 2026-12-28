@@ -1,0 +1,4 @@
+[
+    { "id": "search", "title": "Find anything", "target": "#search", "content": "Search" },
+    { "id": "gone", "title": "Reports", "target": "#reports", "content": "Renamed in a refactoring" }
+]

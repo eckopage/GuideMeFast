@@ -24,6 +24,48 @@
       "import": "./dist/material-ui.esm.js",
       "require": "./dist/material-ui.cjs"
     },
+    "./hints": {
+      "types": "./dist/hints.d.ts",
+      "import": "./dist/hints.esm.js",
+      "require": "./dist/hints.cjs"
+    },
+    "./checklist": {
+      "types": "./dist/checklist.d.ts",
+      "import": "./dist/checklist.esm.js",
+      "require": "./dist/checklist.cjs"
+    },
+    "./analytics": {
+      "types": "./dist/analytics.d.ts",
+      "import": "./dist/analytics.esm.js",
+      "require": "./dist/analytics.cjs"
+    },
+    "./vue": {
+      "types": "./dist/vue.d.ts",
+      "import": "./dist/vue.esm.js",
+      "require": "./dist/vue.cjs"
+    },
+    "./svelte": {
+      "types": "./dist/svelte.d.ts",
+      "import": "./dist/svelte.esm.js",
+      "require": "./dist/svelte.cjs"
+    },
+    "./angular": {
+      "types": "./dist/angular.d.ts",
+      "import": "./dist/angular.esm.js",
+      "require": "./dist/angular.cjs"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.esm.js",
+      "require": "./dist/testing.cjs"
+    },
+    "./builder": {
+      "types": "./dist/builder.d.ts",
+      "import": "./dist/builder.esm.js",
+      "require": "./dist/builder.cjs"
+    },
+    "./hints.css": "./dist/hints.css",
+    "./checklist.css": "./dist/checklist.css",
     "./styles.css": "./dist/styles.css",
     "./dist/styles.css": "./dist/styles.css",
     "./dist/*": "./dist/*",
@@ -32,10 +74,11 @@
   },
   "sideEffects": [
     "*.css",
-    "./dist/guidemefast.min.js"
+    "./dist/*.min.js"
   ],
   "files": [
     "dist",
+    "bin",
     "README.md",
     "LICENSE"
   ],
@@ -52,7 +95,13 @@
     "material-ui",
     "typescript",
     "i18n",
-    "accessibility"
+    "accessibility",
+    "vue",
+    "svelte",
+    "angular",
+    "checklist",
+    "hints",
+    "user-onboarding"
   ],
   "author": "Erwin Czerniawski (https://github.com/eckopage)",
   "license": "MIT",
@@ -60,7 +109,7 @@
     "type": "git",
     "url": "git+https://github.com/eckopage/GuideMeFast.git"
   },
-  "homepage": "https://github.com/eckopage/GuideMeFast#readme",
+  "homepage": "https://eckopage.github.io/GuideMeFast/",
   "bugs": {
     "url": "https://github.com/eckopage/GuideMeFast/issues"
   },
@@ -89,17 +138,26 @@
     "lint:fix": "eslint . --fix",
     "type-check": "tsc -p tsconfig.json",
     "size": "node scripts/size.mjs",
+    "check:es5": "node scripts/check-es5.mjs",
+    "site:build": "node scripts/build-site.mjs",
+    "site": "npm run build && npm run site:build && node scripts/serve.mjs site-dist",
     "screenshot": "node scripts/screenshot.mjs",
     "prepublishOnly": "npm run lint && npm run type-check && npm test && npm run build"
   },
   "peerDependencies": {
+    "@angular/core": ">=16",
     "@emotion/react": ">=11",
     "@emotion/styled": ">=11",
     "@mui/material": ">=5",
+    "playwright-core": ">=1.40",
     "react": ">=16.8.0",
-    "react-dom": ">=16.8.0"
+    "react-dom": ">=16.8.0",
+    "vue": ">=3"
   },
   "peerDependenciesMeta": {
+    "@angular/core": {
+      "optional": true
+    },
     "@emotion/react": {
       "optional": true
     },
@@ -109,14 +167,21 @@
     "@mui/material": {
       "optional": true
     },
+    "playwright-core": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },
     "react-dom": {
       "optional": true
+    },
+    "vue": {
+      "optional": true
     }
   },
   "devDependencies": {
+    "@angular/core": "^20.3.36",
     "@emotion/react": "^11.11.1",
     "@emotion/styled": "^11.11.0",
     "@eslint/js": "^9.36.0",
@@ -132,19 +197,27 @@
     "@types/node": "^20.10.0",
     "@types/react": "^18.2.45",
     "@types/react-dom": "^18.2.18",
+    "acorn": "^8.19.2",
     "eslint": "^9.36.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^17.15.0",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
+    "marked": "^18.4.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "rollup": "^4.9.1",
     "rollup-plugin-dts": "^6.1.0",
+    "rxjs": "^7.8.2",
+    "svelte": "^5.63.0",
     "ts-jest": "^29.1.1",
     "tslib": "^2.6.2",
     "typescript": "^5.3.3",
-    "typescript-eslint": "^8.44.1"
+    "typescript-eslint": "^8.44.1",
+    "vue": "^3.5.48"
+  },
+  "bin": {
+    "guidemefast": "bin/guidemefast.mjs"
   }
 }
