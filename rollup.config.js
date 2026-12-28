@@ -14,6 +14,7 @@ const minifyCss = (css) =>
         .replace(/\s+/g, ' ')
         .replace(/\s*([{}:;,>])\s*/g, '$1')
         .replace(/;}/g, '}')
+        .replace(/([\s:,(])0\.(\d)/g, '$1.$2')
         .trim();
 
 /** `import css from './styles.css'` → the minified stylesheet as a string (CDN build only). */
@@ -47,6 +48,19 @@ const emitStyles = () => ({
         this.emitFile({ type: 'asset', fileName: 'styles.min.css', source: `${banner}\n${minifyCss(css)}\n` });
     },
 });
+
+/**
+ * Names of the engine classes' `private` members, shortened in the CDN bundle. Nothing
+ * outside the classes can refer to them; names that are also public are left alone.
+ */
+const privateNames = () => {
+    const read = (file) => readFileSync(new URL(`./src/core/${file}`, import.meta.url), 'utf8');
+    const publicTypes = read('types.ts');
+    const sources = ['tour.ts', 'ai.ts', 'keyboard.ts'].map(read).join('\n');
+    const names = [...sources.matchAll(/^ {4}private (?:readonly |async )*(\w+)/gm)].map((match) => match[1]);
+    const safe = names.filter((name) => /[A-Z]/.test(name) && !new RegExp(`\\b${name}\\b`).test(publicTypes));
+    return new RegExp(`^(${safe.join('|')})$`);
+};
 
 /** React entry points use hooks: mark them as client modules for React Server Components. */
 const entryBanner = (chunk) =>
@@ -115,7 +129,7 @@ export default [
             exports: 'default',
             sourcemap: true,
             banner,
-            plugins: [terser({ format: { comments: /^!/ } })],
+            plugins: [terser({ ecma: 2019, compress: { passes: 3 }, mangle: { properties: { regex: privateNames() } }, format: { comments: /^!/ } })],
         },
     },
 
