@@ -17,7 +17,7 @@ const minifyCss = (css) =>
         .replace(/([\s:,(])0\.(\d)/g, '$1.$2')
         .trim();
 
-/** `import css from './styles.css'` → the minified stylesheet as a string (CDN build only). */
+/** `import css from './styles.css'` → the minified stylesheet as a string (CDN builds and the builder). */
 const cssAsString = () => ({
     name: 'css-as-string',
     transform(code, id) {
@@ -39,13 +39,15 @@ const defineVersion = () => ({
     },
 });
 
-/** Ship the stylesheet next to the bundles: readable and minified. */
+/** Ship the stylesheets next to the bundles: readable and minified. */
 const emitStyles = () => ({
     name: 'emit-styles',
     generateBundle() {
-        const css = readFileSync(new URL('./src/styles.css', import.meta.url), 'utf8');
-        this.emitFile({ type: 'asset', fileName: 'styles.css', source: css });
-        this.emitFile({ type: 'asset', fileName: 'styles.min.css', source: `${banner}\n${minifyCss(css)}\n` });
+        ['styles', 'hints', 'checklist'].forEach((name) => {
+            const css = readFileSync(new URL(`./src/${name}.css`, import.meta.url), 'utf8');
+            this.emitFile({ type: 'asset', fileName: `${name}.css`, source: css });
+            this.emitFile({ type: 'asset', fileName: `${name}.min.css`, source: `${banner}\n${minifyCss(css)}\n` });
+        });
     },
 });
 
@@ -67,7 +69,7 @@ const entryBanner = (chunk) =>
     chunk.isEntry && (chunk.name === 'index' || chunk.name === 'material-ui') ? `'use client';\n${banner}` : banner;
 
 const external = (id) =>
-    /^(react|react-dom|@mui\/|@emotion\/)/.test(id) || id === 'react/jsx-runtime';
+    /^(react|react-dom|vue|svelte|playwright-core|@angular\/|@mui\/|@emotion\/)/.test(id) || id === 'react/jsx-runtime';
 
 const onwarn = (warning, warn) => {
     if (warning.code === 'MODULE_LEVEL_DIRECTIVE') {
@@ -86,6 +88,14 @@ const input = {
     index: 'src/index.ts',
     vanilla: 'src/vanilla.ts',
     'material-ui': 'src/material-ui.tsx',
+    hints: 'src/hints.ts',
+    checklist: 'src/checklist.ts',
+    analytics: 'src/analytics.ts',
+    vue: 'src/vue.ts',
+    svelte: 'src/svelte.ts',
+    angular: 'src/angular.ts',
+    testing: 'src/testing.ts',
+    builder: 'src/builder.ts',
 };
 
 export default [
@@ -95,7 +105,7 @@ export default [
         input,
         external,
         onwarn,
-        plugins: [resolve(), ts(), emitStyles()],
+        plugins: [cssAsString(), resolve(), ts(), emitStyles()],
         output: [
             {
                 dir: 'dist',
@@ -132,6 +142,25 @@ export default [
             plugins: [terser({ ecma: 2019, compress: { passes: 3 }, mangle: { properties: { regex: privateNames() } }, format: { comments: /^!/ } })],
         },
     },
+
+    // CDN add-ons, loaded next to (not instead of) guidemefast.min.js.
+    ...[
+        ['extras', 'GuideMeFastExtras'],
+        ['builder', 'GuideMeFastBuilder'],
+    ].map(([name, global]) => ({
+        input: `src/cdn-${name}.ts`,
+        onwarn,
+        plugins: [cssAsString(), resolve(), ts()],
+        output: {
+            file: `dist/guidemefast-${name}.min.js`,
+            format: 'iife',
+            name: global,
+            exports: 'named',
+            sourcemap: true,
+            banner,
+            plugins: [terser({ ecma: 2019, compress: { passes: 3 }, format: { comments: /^!/ } })],
+        },
+    })),
 
     // Type declarations, one bundle per entry point.
     ...Object.keys(input).map((name) => ({
