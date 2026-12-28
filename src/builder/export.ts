@@ -56,7 +56,8 @@ function toLiteral(value: unknown, indent: string): string {
         const name = /^[A-Za-z_$][\w$]*$/.test(key) && key !== '__proto__' ? key : `[${quote(key)}]`;
         return `${inner}${isArray ? '' : `${name}: `}${text},\n`;
     });
-    const [open, close] = isArray ? '[]' : '{}';
+    const open = isArray ? '[' : '{';
+    const close = isArray ? ']' : '}';
     return lines.length ? `${open}\n${lines.join('')}${indent}${close}` : open + close;
 }
 
