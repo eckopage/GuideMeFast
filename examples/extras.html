@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>GuideMeFast: hints and checklist</title>
+    <style>
+        :root { --bg: #f6f7fb; --panel: #fff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+        [data-mode="dark"] { --bg: #0b1020; --panel: #111827; --text: #e2e8f0; --muted: #94a3b8; --line: #1f2937; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        header, main { max-width: 960px; margin: 0 auto; padding: 24px; }
+        header { display: flex; align-items: center; flex-wrap: wrap; }
+        h1 { flex: 1; margin: 0; font-size: 22px; }
+        button.btn { min-height: 44px; margin-inline-start: 10px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); grid-gap: 18px; }
+        .card { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+        .card h2 { margin: 0 0 6px; font-size: 16px; }
+        .card p { margin: 0; color: var(--muted); }
+        .scroller { height: 120px; margin-top: 18px; overflow: auto; }
+        .scroller div { height: 300px; }
+        .tall { height: 700px; }
+        #setup { max-width: 420px; margin-top: 18px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Lumen reports</h1>
+        <button class="btn" id="export" type="button">Export</button>
+        <button class="btn" id="reset" type="button">Reset demo</button>
+    </header>
+    <main>
+        <div class="cards">
+            <section class="card" id="revenue"><h2>Revenue</h2><p>Up 12% compared to last month.</p></section>
+            <section class="card" id="team"><h2>Team</h2><p>Four people have access.</p></section>
+        </div>
+        <section class="card scroller" id="scroller">
+            <p>Activity (scroll me)</p>
+            <div></div>
+            <button class="btn" id="archive" type="button">Archive</button>
+        </section>
+        <div id="setup"></div>
+        <div class="tall"></div>
+        <section class="card" id="billing"><h2>Billing</h2><p>Your plan renews in May.</p></section>
+    </main>
+
+    <script src="../dist/guidemefast.min.js"></script>
+    <script src="../dist/guidemefast-extras.min.js"></script>
+    <script>
+        // Try ?theme=dark, ?locale=ar and ?inline
+        const params = new URLSearchParams(location.search);
+        const theme = params.get('theme') || 'light';
+        const locale = params.get('locale') || 'en';
+        document.documentElement.setAttribute('data-mode', theme);
+        if (locale === 'ar') {
+            document.documentElement.dir = 'rtl';
+        }
+
+        const { GuideMeFastHints, GuideMeFastChecklist } = window.GuideMeFastExtras;
+
+        const hints = new GuideMeFastHints({
+            id: 'demo',
+            theme,
+            locale,
+            persist: true,
+            hints: [
+                {
+                    id: 'export',
+                    target: '#export',
+                    title: 'New: PDF export',
+                    content: 'Reports can now be exported as <strong>PDF</strong>.',
+                    action: { label: 'Try it', onClick: () => document.body.setAttribute('data-exported', '') },
+                },
+                { id: 'revenue', target: '#revenue', title: 'Live numbers', content: 'Updated every minute.' },
+                { id: 'archive', target: '#archive', title: 'Archive', content: 'Old activity goes here.' },
+                { id: 'billing', target: '#billing', title: 'Billing', content: 'Invoices moved to this card.' },
+            ],
+        });
+        hints.show();
+
+        const checklist = new GuideMeFastChecklist({
+            id: 'demo',
+            theme,
+            locale,
+            description: 'Set up your workspace in a few minutes.',
+            container: params.has('inline') ? '#setup' : undefined,
+            items: [
+                { id: 'account', title: 'Create your account', completeOn: 'manual' },
+                {
+                    id: 'tour',
+                    title: 'Take the tour',
+                    description: 'Two steps, less than a minute.',
+                    tour: {
+                        theme,
+                        locale,
+                        steps: [
+                            { target: '#revenue', title: 'Revenue', content: 'Your key number.' },
+                            { target: '#team', title: 'Team', content: 'Invite people from here.' },
+                        ],
+                    },
+                },
+                { id: 'invite', title: 'Invite your team', description: 'Reports are better together.' },
+                { id: 'docs', title: 'Read the guide', href: '#guide' },
+            ],
+            onComplete: () => document.body.setAttribute('data-checklist', 'complete'),
+        });
+        checklist.mount();
+        checklist.complete('account');
+
+        document.getElementById('reset').addEventListener('click', () => {
+            hints.reset();
+            checklist.reset();
+        });
+        window.demo = { hints, checklist };
+    </script>
+</body>
+</html>
