@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}">
+    <meta name="color-scheme" content="light dark">
+    <link rel="canonical" href="{{canonical}}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="GuideMeFast">
+    <meta property="og:title" content="{{title}}">
+    <meta property="og:description" content="{{description}}">
+    <meta property="og:url" content="{{canonical}}">
+    <meta property="og:image" content="{{siteUrl}}assets/banner.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="1200">
+    <meta property="og:image:alt" content="GuideMeFast: a product tour step highlighting the search field of a dashboard">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" href="{{root}}assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{root}}css/site.css">
+    {{head}}
+    <script>document.documentElement.className = 'js';</script>
+</head>
+<body class="{{bodyClass}}">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+    <div class="site-header-inner">
+        <a class="wordmark" href="{{root}}index.html">GuideMe<span>Fast</span></a>
+        <nav class="site-nav" aria-label="Main">
+            {{nav}}
+        </nav>
+    </div>
+</header>
+{{body}}
+<footer class="site-footer">
+    <div class="wrap site-footer-inner">
+        <p><strong class="wordmark">GuideMe<span>Fast</span></strong><br>Version {{version}}. <a href="{{repo}}/blob/main/LICENSE">MIT license</a>. By Erwin Czerniawski.</p>
+        <nav aria-label="Footer">
+            <ul>
+                <li><a href="{{root}}docs/index.html">Documentation</a></li>
+                <li><a href="{{root}}playground.html">Playground</a></li>
+                <li><a href="{{repo}}">GitHub</a></li>
+                <li><a href="https://www.npmjs.com/package/guidemefast">npm</a></li>
+                <li><a href="{{repo}}/issues">Report a problem</a></li>
+            </ul>
+        </nav>
+        <p class="site-footer-note">This site sets no cookies and loads nothing from other servers.</p>
+    </div>
+</footer>
+<script src="{{root}}js/site.js"></script>
+{{scripts}}
+</body>
+</html>
