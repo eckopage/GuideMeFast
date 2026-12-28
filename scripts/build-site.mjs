@@ -6,7 +6,7 @@
  * `--strict` turns them into an error.
  */
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { Marked } from 'marked';
@@ -268,7 +268,7 @@ const rewriteLink = (href, name) => {
         return href;
     }
     // The reference is the root README, seen from the root.
-    const file = relative(root, resolve(name === 'reference' ? root : docsDir, path));
+    const file = relative(root, resolve(name === 'reference' ? root : docsDir, path)).split(sep).join('/');
     const target = file === 'README.md' ? 'reference' : (file.match(/^docs\/([^/]+)\.md$/) || [])[1];
     if (target && sources.has(target)) {
         if (hash) {
