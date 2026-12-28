@@ -80,10 +80,14 @@ const onwarn = (warning, warn) => {
     warn(warning);
 };
 
-const ts = () =>
+/** CDN files are not compiled again: every supported browser runs ES2020 syntax as is. */
+const MODERN = { target: 'ES2020' };
+
+const ts = (options) =>
     typescript({
         tsconfig: './tsconfig.build.json',
         outputToFilesystem: false,
+        ...options,
     });
 
 /** The stylesheet with fallbacks for Internet Explorer 11 (see scripts/legacy-css.mjs). */
@@ -167,7 +171,7 @@ export default [
     {
         input: 'src/cdn.ts',
         onwarn,
-        plugins: [cssAsString(), resolve(), ts(), defineVersion()],
+        plugins: [cssAsString(), resolve(), ts(MODERN), defineVersion()],
         output: {
             file: 'dist/guidemefast.min.js',
             format: 'iife',
@@ -175,7 +179,7 @@ export default [
             exports: 'default',
             sourcemap: true,
             banner,
-            plugins: [terser({ ecma: 2019, compress: { passes: 3 }, mangle: { properties: { regex: privateNames() } }, format: { comments: /^!/ } })],
+            plugins: [terser({ ecma: 2020, compress: { passes: 3 }, mangle: { properties: { regex: privateNames() } }, format: { comments: /^!/ } })],
         },
     },
 
@@ -216,7 +220,7 @@ export default [
     ].map(([name, global]) => ({
         input: `src/cdn-${name}.ts`,
         onwarn,
-        plugins: [cssAsString(), resolve(), ts()],
+        plugins: [cssAsString(), resolve(), ts(MODERN)],
         output: {
             file: `dist/guidemefast-${name}.min.js`,
             format: 'iife',
@@ -224,7 +228,7 @@ export default [
             exports: 'named',
             sourcemap: true,
             banner,
-            plugins: [terser({ ecma: 2019, compress: { passes: 3 }, format: { comments: /^!/ } })],
+            plugins: [terser({ ecma: 2020, compress: { passes: 3 }, format: { comments: /^!/ } })],
         },
     })),
 
