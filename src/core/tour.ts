@@ -61,6 +61,17 @@ const POLL_INTERVAL = 50;
 
 let instanceCounter = 0;
 
+/** `undefined` means "use the default", also when an option is taken away later. */
+const withDefaults = (config: TourConfig): TourConfig => {
+    const result: TourConfig = { ...config };
+    (Object.keys(DEFAULTS) as Array<keyof typeof DEFAULTS>).forEach((key) => {
+        if (config[key] === undefined) {
+            Object.assign(result, { [key]: DEFAULTS[key] });
+        }
+    });
+    return result;
+};
+
 const logError = (message: string, error: unknown): void => {
     // eslint-disable-next-line no-console
     console.error(`[GuideMeFast] ${message}`, error);
@@ -100,7 +111,7 @@ export class EnhancedGuideMeFast {
     private readonly id: string;
 
     constructor(config: TourConfig) {
-        this.config = { ...DEFAULTS, ...config, steps: config.steps || [] };
+        this.config = withDefaults({ ...config, steps: config.steps || [] });
         this.id = `gmf-${++instanceCounter}`;
         this.translations = resolveTranslations(this.config.locale, this.config.translations);
 
@@ -138,8 +149,10 @@ export class EnhancedGuideMeFast {
             return false;
         }
 
-        const resumed = stepIndex === undefined && saved?.status === 'active';
-        const wanted = resumed ? this.savedIndex(saved) : stepIndex || 0;
+        // `onclick={tour.start}` passes an event: only accept numbers.
+        const given = typeof stepIndex === 'number' ? stepIndex : undefined;
+        const resumed = given === undefined && saved?.status === 'active';
+        const wanted = resumed ? this.savedIndex(saved) : given || 0;
         const first = (): number => {
             const from = Math.min(Math.max(0, wanted), this.config.steps.length - 1);
             const forward = this.findVisible(from, 1);
@@ -416,7 +429,7 @@ export class EnhancedGuideMeFast {
     }
 
     updateConfig(newConfig: Partial<TourConfig>): void {
-        this.config = { ...this.config, ...newConfig };
+        this.config = withDefaults({ ...this.config, ...newConfig });
 
         if (newConfig.locale !== undefined || newConfig.translations !== undefined) {
             this.translations = resolveTranslations(this.config.locale, this.config.translations);
@@ -951,7 +964,8 @@ export class EnhancedGuideMeFast {
         let arrow: HTMLElement | null;
         if (this.config.renderTooltip) {
             const custom = this.config.renderTooltip(ctx);
-            tooltip.innerHTML = '';
+            // Not innerHTML: old browsers would empty a reused element along with the tooltip.
+            tooltip.textContent = '';
             if (typeof custom === 'string') {
                 tooltip.innerHTML = custom;
             } else if (custom) {
