@@ -7,7 +7,7 @@ How changes get from a feature branch to npm and the CDNs, and what to do when a
 Releases are automatic. Nobody runs `npm version` or `npm publish` by hand in the normal flow.
 
 1. Work on a `feature/DEV-NN` branch with [Conventional Commits](https://www.conventionalcommits.org/).
-2. Open a pull request to `main`. The **test-only** job runs on every push to it: unit tests, type check, lint, build, size budget and Playwright end-to-end tests in Chromium, Firefox and WebKit.
+2. Open a pull request to `main`. The **test-only** job runs on every push to it: unit tests, type check, lint, build, size budgets and the ES5 check of the legacy bundle. The **e2e** jobs then run the Playwright tests on that build: Chromium, Firefox and an emulated Pixel on Linux, WebKit, an emulated iPhone and Firefox on macOS, Edge and Chrome on Windows.
 3. Merge the pull request. The push to `main` starts the **version-and-release** job in `.github/workflows/version-and-release.yml`, which:
    1. runs tests, type check, lint and build again;
    2. picks the version bump from the commits since the last `v*` tag (see below);
@@ -99,21 +99,36 @@ gh release create v5.0.0 --verify-tag --generate-notes --title "GuideMeFast v5.0
 | `dist/index.cjs` / `index.esm.js` / `index.d.ts` | Engine and React bindings (`guidemefast`) |
 | `dist/vanilla.cjs` / `vanilla.esm.js` / `vanilla.d.ts` | Engine only (`guidemefast/vanilla`) |
 | `dist/material-ui.cjs` / `material-ui.esm.js` / `material-ui.d.ts` | Material-UI bindings (`guidemefast/material-ui`) |
-| `dist/shared/` | Code shared by the entry points |
+| `dist/vue.*`, `svelte.*`, `angular.*` | Framework bindings |
+| `dist/hints.*`, `checklist.*`, `analytics.*`, `testing.*`, `builder.*` | Optional modules |
+| `dist/shared/` | Code and types shared by the entry points |
 | `dist/guidemefast.min.js` | CDN bundle, styles included |
-| `dist/styles.css` / `styles.min.css` | Default theme |
+| `dist/guidemefast-extras.min.js` | CDN add-on: hints and checklist |
+| `dist/guidemefast-builder.min.js` | CDN add-on: visual builder |
+| `dist/guidemefast.legacy.min.js` | ES5 CDN bundle for Internet Explorer 11 |
+| `dist/styles.css`, `hints.css`, `checklist.css` | Stylesheets, each also as `*.min.css` |
+| `bin/guidemefast.mjs` | The `guidemefast` command (not built) |
 
-Only `dist`, `README.md` and `LICENSE` are published (the `files` field in `package.json`). Check the contents with `npm pack --dry-run`.
+Only `dist`, `bin`, `README.md` and `LICENSE` are published (the `files` field in `package.json`). Check the contents with `npm pack --dry-run`.
 
 ### Checking a build locally
 
 ```bash
 npm run build
-npm run size                                            # gzip budget for the CDN bundle
+npm run size                                            # gzip budgets of the CDN files
+npm run check:es5                                       # the legacy bundle runs in ES5 browsers
 node -e "console.log(Object.keys(require('./dist/index.cjs')))"
 node --input-type=module -e "import('guidemefast/vanilla').then((m) => console.log(Object.keys(m)))"
 npm run dev                                             # demo at http://localhost:5173/examples/
 ```
+
+## Website
+
+The website (demo, playground and the rendered `docs/`) is built by `npm run site:build` into `site-dist/` and deployed to <https://eckopage.github.io/GuideMeFast/> by `.github/workflows/pages.yml` on every relevant push to `main`. It uses the library built from the same commit, not the version on npm.
+
+One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**. Until then the workflow fails at the deploy step, without affecting releases.
+
+`npm run site` builds and serves it at <http://localhost:5173/site-dist/>.
 
 ## CDN
 
