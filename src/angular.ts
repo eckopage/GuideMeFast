@@ -4,8 +4,8 @@
  */
 import { DestroyRef, NgZone, PLATFORM_ID, effect, inject, signal, untracked } from '@angular/core';
 import type { Signal } from '@angular/core';
-import { createTour } from './svelte';
-import type { TourStore } from './svelte';
+import { createTour } from './controller';
+import type { TourStore } from './controller';
 import type { EnhancedGuideMeFast, TourConfig } from './core';
 
 export type { TourCloseReason, TourConfig, TourEvent, TourStep } from './core';

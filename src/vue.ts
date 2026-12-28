@@ -1,8 +1,8 @@
 /** Vue 3 bindings: a composable and a component that renders nothing. */
 import * as Vue from 'vue';
 import type { PropType, Ref } from 'vue';
-import { createTour } from './svelte';
-import type { TourStore } from './svelte';
+import { createTour } from './controller';
+import type { TourStore } from './controller';
 import type { EnhancedGuideMeFast, TourCloseReason, TourConfig } from './core';
 
 export type { TourCloseReason, TourConfig, TourEvent, TourStep } from './core';
