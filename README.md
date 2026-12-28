@@ -608,7 +608,7 @@ npm run type-check
 npm run build
 npm run size         # gzip budget
 npm run screenshot   # regenerate public/screenshot.png
-npm run site         # build and serve the website at http://localhost:5173/site-dist/
+npm run site         # build and serve the website at http://localhost:5173/
 ```
 
 Work happens on `feature/*` branches with [Conventional Commits](https://www.conventionalcommits.org/). Merges to `main` are versioned and published to npm automatically.

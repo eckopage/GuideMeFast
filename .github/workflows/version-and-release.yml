@@ -516,7 +516,7 @@ jobs:
           path: dist
 
       - name: Build the website
-        run: npm run site:build
+        run: npm run site:build -- --strict
 
       - name: Install browsers
         run: npx playwright install --with-deps ${{ matrix.install }}

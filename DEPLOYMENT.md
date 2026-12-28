@@ -128,7 +128,7 @@ The website (demo, playground and the rendered `docs/`) is built by `npm run sit
 
 One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**. Until then the workflow fails at the deploy step, without affecting releases.
 
-`npm run site` builds and serves it at <http://localhost:5173/site-dist/>.
+`npm run site` builds and serves it at <http://localhost:5173/>.
 
 ## CDN
 

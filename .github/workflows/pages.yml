@@ -9,6 +9,9 @@ on:
       - 'src/**'
       - 'scripts/build-site.mjs'
       - 'package.json'
+      - 'README.md'
+      - 'public/**'
+      - 'rollup.config.js'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -46,7 +49,7 @@ jobs:
         run: npm run build
 
       - name: Build the website
-        run: npm run site:build
+        run: npm run site:build -- --strict
 
       - name: Upload the website
         uses: actions/upload-pages-artifact@v3

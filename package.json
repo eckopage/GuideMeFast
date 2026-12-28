@@ -140,7 +140,7 @@
     "size": "node scripts/size.mjs",
     "check:es5": "node scripts/check-es5.mjs",
     "site:build": "node scripts/build-site.mjs",
-    "site": "npm run build && npm run site:build && node scripts/serve.mjs",
+    "site": "npm run build && npm run site:build && node scripts/serve.mjs site-dist",
     "screenshot": "node scripts/screenshot.mjs",
     "prepublishOnly": "npm run lint && npm run type-check && npm test && npm run build"
   },
