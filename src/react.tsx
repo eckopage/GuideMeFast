@@ -6,7 +6,16 @@ import type { TourCloseReason, TourConfig, TourStep, UserContext } from './core'
 type GenerateOptions = Parameters<EnhancedGuideMeFast['generateTourFromPage']>[0];
 
 /** Keys holding callbacks: always read from the latest props, never diffed. */
-const CALLBACK_KEYS = ['onStart', 'onStepChange', 'onComplete', 'onSkip', 'onClose', 'renderTooltip'] as const;
+const CALLBACK_KEYS = [
+    'onStart',
+    'onStepChange',
+    'onComplete',
+    'onSkip',
+    'onClose',
+    'onEvent',
+    'navigate',
+    'renderTooltip',
+] as const;
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
     !!value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
@@ -93,6 +102,10 @@ function useTourController(config: TourConfig, onClose?: (reason: TourCloseReaso
             },
             onComplete: () => latest.current.config.onComplete?.(),
             onSkip: () => latest.current.config.onSkip?.(),
+            onEvent: (event) => latest.current.config.onEvent?.(event),
+            navigate: latest.current.config.navigate
+                ? (url, step) => latest.current.config.navigate?.(url, step)
+                : undefined,
             onClose: (reason: TourCloseReason) => {
                 setIsOpen(false);
                 setCurrentStep(0);
@@ -123,7 +136,7 @@ function useTourController(config: TourConfig, onClose?: (reason: TourCloseReaso
     }, [tour, config]);
 
     const start = useCallback(
-        async (stepIndex = 0) => {
+        async (stepIndex?: number) => {
             if (tour) {
                 await tour.start(stepIndex);
             }
@@ -147,7 +160,7 @@ export interface GuideMeFastProps {
      * Set your `isOpen` state to `false` here.
      */
     onClose?: (reason: TourCloseReason) => void;
-    /** Step to open at. Default: `0`. */
+    /** Step to open at. Default: the saved step (see `persist`), or the first one. */
     startAt?: number;
 }
 
@@ -155,7 +168,7 @@ export interface GuideMeFastProps {
  * Declarative tour. Renders nothing into your React tree: the overlay is
  * appended to `document.body` while `isOpen` is `true`.
  */
-export function GuideMeFast({ isOpen, config, onClose, startAt = 0 }: GuideMeFastProps): null {
+export function GuideMeFast({ isOpen, config, onClose, startAt }: GuideMeFastProps): null {
     const closingFromProps = useRef(false);
     const handleClose = useCallback(
         (reason: TourCloseReason) => {
@@ -165,14 +178,21 @@ export function GuideMeFast({ isOpen, config, onClose, startAt = 0 }: GuideMeFas
         },
         [onClose],
     );
-    const { tour, start } = useTourController(config, handleClose);
+    const latestClose = useRef(handleClose);
+    latestClose.current = handleClose;
+    const { tour } = useTourController(config, handleClose);
 
     useEffect(() => {
         if (!tour) {
             return;
         }
         if (isOpen && !tour.isActive) {
-            void start(startAt);
+            void tour.start(startAt).then((shown) => {
+                // Nothing to show, e.g. the user has already seen a `persist.once` tour.
+                if (!shown) {
+                    latestClose.current('api');
+                }
+            });
         } else if (!isOpen && tour.isActive) {
             closingFromProps.current = true;
             tour.close('api');
@@ -209,6 +229,8 @@ export function useGuideMeFast(config: TourConfig): UseGuideMeFastResult {
 
 export interface UseEnhancedGuideMeFastResult {
     startTour: (stepIndex?: number) => Promise<void>;
+    /** Continue a multi-page tour after a page load. Safe to call on every page. */
+    resumeTour: () => Promise<boolean>;
     endTour: () => void;
     isOpen: boolean;
     /** Index of the visible step. */
@@ -217,7 +239,7 @@ export interface UseEnhancedGuideMeFastResult {
     tourInstance: EnhancedGuideMeFast | null;
     next: () => Promise<void>;
     prev: () => Promise<void>;
-    goToStep: (stepIndex: number) => Promise<void>;
+    goToStep: (step: number | string) => Promise<void>;
     personalizeCurrentStep: () => Promise<void>;
     setUserContext: (context: UserContext) => void;
     generateTourFromPage: (options?: GenerateOptions) => Promise<TourStep[]>;
@@ -227,6 +249,7 @@ export interface UseEnhancedGuideMeFastResult {
 export function useEnhancedGuideMeFast(config: TourConfig): UseEnhancedGuideMeFastResult {
     const { tour, isOpen, currentStep, start, close } = useTourController(config);
 
+    const resumeTour = useCallback(async () => (tour ? tour.resume() : false), [tour]);
     const next = useCallback(async () => {
         await tour?.next();
     }, [tour]);
@@ -234,8 +257,8 @@ export function useEnhancedGuideMeFast(config: TourConfig): UseEnhancedGuideMeFa
         await tour?.prev();
     }, [tour]);
     const goToStep = useCallback(
-        async (stepIndex: number) => {
-            await tour?.goToStep(stepIndex);
+        async (step: number | string) => {
+            await tour?.goToStep(step);
         },
         [tour],
     );
@@ -255,6 +278,7 @@ export function useEnhancedGuideMeFast(config: TourConfig): UseEnhancedGuideMeFa
 
     return {
         startTour: start,
+        resumeTour,
         endTour: close,
         isOpen,
         currentStep,
