@@ -1,13 +1,15 @@
 /**
  * Tiny static server for the demo: `npm run demo` → http://localhost:5173/examples/
- * Serves the repository root so the demo can load ../dist/.
+ * Serves the repository root so the demo can load ../dist/, or the folder given
+ * as an argument: `node scripts/serve.mjs site-dist`.
  */
 import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const folder = process.argv[2] || '';
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)), folder);
 const port = Number(process.env.PORT) || 5173;
 const types = {
     '.html': 'text/html; charset=utf-8',
@@ -43,5 +45,5 @@ createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': types[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     createReadStream(path).pipe(res);
 }).listen(port, () => {
-    console.log(`GuideMeFast demo → http://localhost:${port}/examples/`);
+    console.log(`GuideMeFast → http://localhost:${port}/${folder ? '' : 'examples/'}`);
 });
