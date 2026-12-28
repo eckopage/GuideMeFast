@@ -1,0 +1,73 @@
+---
+title: Playground: GuideMeFast
+description: Edit a product tour and watch it run next to the code. Try themes, languages, branching, hints and checklists, then copy the result.
+css: playground
+js: source, presets, playground
+bodyClass: page-playground
+---
+<main id="main" class="play">
+    <noscript><p class="play-noscript">The playground needs JavaScript. The <a href="docs/index.html">documentation</a> has the same examples as text.</p></noscript>
+    <section class="play-editor" aria-labelledby="play-title">
+        <div class="play-top">
+            <h1 id="play-title">Playground</h1>
+            <label>Example <select id="preset"></select></label>
+        </div>
+
+        <div class="play-notice" id="link-notice" hidden>
+            <p><strong>This code came from a link.</strong> Read it before you press Run. It runs in an isolated frame without access to this site.</p>
+        </div>
+
+        <fieldset class="play-controls" id="controls">
+            <legend class="sr-only">Common options</legend>
+            <label>Theme
+                <select id="opt-theme"><option value="light">Light</option><option value="dark">Dark</option><option value="auto">Auto</option><option value="material">Material</option></select>
+            </label>
+            <label>Language
+                <select id="opt-locale">
+                    <option value="en">English</option><option value="ar">Arabic</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="pl">Polish</option><option value="pt">Portuguese</option><option value="es">Spanish</option>
+                </select>
+            </label>
+            <label>Color <input type="color" id="opt-color" value="#4f46e5"></label>
+            <label>Corners <input type="range" id="opt-radius" min="0" max="28" value="16"></label>
+            <label>Backdrop <input type="range" id="opt-backdrop" min="0" max="1" step="0.05" value="0.65"></label>
+            <label class="play-check"><input type="checkbox" id="opt-progress" checked> Progress bar</label>
+            <label class="play-check"><input type="checkbox" id="opt-numbers" checked> Step counter</label>
+            <label class="play-check"><input type="checkbox" id="opt-outside"> Close on outside click</label>
+        </fieldset>
+
+        <div class="editor">
+            <pre class="editor-lines" id="lines" aria-hidden="true">1</pre>
+            <textarea id="code" aria-label="Configuration, a JavaScript object or JSON" aria-describedby="code-help code-error" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea>
+        </div>
+        <p class="play-error" id="code-error" role="alert" hidden></p>
+        <p class="small" id="code-help">Tab indents. Press Esc first to leave the editor with Tab. Ctrl or Cmd + Enter runs the code.</p>
+
+        <div class="play-actions">
+            <button type="button" class="button" id="run">Run</button>
+            <button type="button" class="button button-quiet" id="share">Copy link</button>
+            <span class="play-copy" role="group" aria-label="Copy as">
+                <span aria-hidden="true">Copy as</span>
+                <button type="button" class="button button-quiet" data-export="vanilla">Vanilla JS</button>
+                <button type="button" class="button button-quiet" data-export="react">React</button>
+                <button type="button" class="button button-quiet" data-export="html">HTML</button>
+            </span>
+        </div>
+    </section>
+
+    <section class="play-result" aria-label="Result">
+        <div class="play-top">
+            <h2>Preview</h2>
+            <button type="button" class="button button-quiet" id="builder" hidden>Open the visual builder</button>
+        </div>
+        <iframe id="preview" src="preview.html" sandbox="allow-scripts" title="Preview of the tour in a demo app"></iframe>
+        <p class="small">Targets you can use: <code>#navigation</code> <code>#search</code> <code>#role</code> <code>#chart</code> <code>#status-filter</code> <code>#new-report</code> <code>#composer</code> <code>#reports</code></p>
+        <div class="log">
+            <div class="play-top">
+                <h2>Events</h2>
+                <button type="button" class="button button-quiet" id="clear-log">Clear</button>
+            </div>
+            <ol id="log" tabindex="0" aria-label="Events from onEvent"></ol>
+            <p class="small" id="log-empty">What <code>onEvent</code> receives is listed here.</p>
+        </div>
+    </section>
+</main>

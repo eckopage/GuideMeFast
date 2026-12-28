@@ -1,0 +1,30 @@
+---
+title: Playground preview
+description: Isolated preview used by the playground.
+layout: none
+---
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{title}}</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="css/app.css">
+    <style>
+        body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+        .app { min-height: 100vh; }
+        .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    </style>
+</head>
+<body>
+{{app}}
+<script src="js/vendor/guidemefast.min.js"></script>
+{{addonScripts}}
+<script src="js/app.js"></script>
+<script src="js/source.js"></script>
+<script src="js/addons.js"></script>
+<script src="js/preview.js"></script>
+</body>
+</html>
