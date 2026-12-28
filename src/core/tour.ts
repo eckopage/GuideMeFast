@@ -1046,7 +1046,11 @@ export class EnhancedGuideMeFast {
 
         if (initial) {
             this.elements.tooltip.focus({ preventScroll: true });
-        } else if (!this.elements.tooltip.contains(document.activeElement)) {
+        } else if (
+            !this.elements.tooltip.contains(document.activeElement) &&
+            // The app may have focused the field this step is about.
+            !this.interactiveTarget()?.contains(document.activeElement)
+        ) {
             this.elements.tooltip.focus({ preventScroll: true });
         }
 

@@ -210,6 +210,15 @@ describe('interactive steps', () => {
         expect(button('next')).not.toBeNull();
     });
 
+    it('does not take the focus from a field the app has just focused', async () => {
+        const target = addTarget('field');
+        create({ steps: [{ content: 'x' }, { target: '#field', content: 'y', interactive: true }] });
+        await tour.start();
+        target.focus();
+        await tour.next();
+        expect(document.activeElement).toBe(target);
+    });
+
     it('includes the target in the Tab order and leaves its keys alone', async () => {
         const target = addTarget('menu');
         create({ steps: [{ target: '#menu', content: 'x', interactive: true }, { content: 'y' }] });
