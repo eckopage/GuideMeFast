@@ -1,0 +1,78 @@
+/*
+ * What the generated fallbacks cannot express for Internet Explorer 11. The class
+ * is only set in browsers without custom properties, so others never see this.
+ */
+
+/* IE lets clicks through elements that paint nothing. */
+.guidemefast-legacy:not(.guidemefast-no-target) .guidemefast-backdrop {
+    background: rgba(255, 255, 255, 0.01);
+}
+
+/* Without `max-content` the width would depend on the distance to the window edge. */
+.guidemefast-legacy .guidemefast-tooltip {
+    width: 360px;
+    max-width: calc(100vw - 16px);
+}
+
+/* `min-height` alone does not center flex items. */
+.guidemefast-legacy .guidemefast-header {
+    height: 28px;
+}
+
+.guidemefast-legacy .guidemefast-btn {
+    height: 36px;
+    -ms-user-select: none;
+}
+
+/* Logical margins and `gap`. */
+.guidemefast-legacy .guidemefast-close {
+    margin-left: auto;
+}
+
+.guidemefast-legacy .guidemefast-spacer,
+.guidemefast-legacy .guidemefast-skip {
+    margin-right: auto;
+}
+
+.guidemefast-legacy .guidemefast-navigation .guidemefast-btn + .guidemefast-btn {
+    margin-left: 8px;
+}
+
+.guidemefast-legacy .guidemefast-is-loading .guidemefast-next::before,
+.guidemefast-legacy .guidemefast-ai-personalize span {
+    margin-right: 6px;
+}
+
+.guidemefast-legacy[dir='rtl'] .guidemefast-close {
+    margin-left: 0;
+    margin-right: auto;
+}
+
+.guidemefast-legacy[dir='rtl'] .guidemefast-spacer,
+.guidemefast-legacy[dir='rtl'] .guidemefast-skip {
+    margin-left: auto;
+    margin-right: 0;
+}
+
+.guidemefast-legacy[dir='rtl'] .guidemefast-navigation .guidemefast-btn + .guidemefast-btn {
+    margin-left: 0;
+    margin-right: 8px;
+}
+
+.guidemefast-legacy[dir='rtl'] .guidemefast-is-loading .guidemefast-next::before,
+.guidemefast-legacy[dir='rtl'] .guidemefast-ai-personalize span {
+    margin-left: 6px;
+    margin-right: 0;
+}
+
+/* The forerunner of `forced-colors`. */
+@media (-ms-high-contrast: active) {
+    .guidemefast-legacy .guidemefast-tooltip,
+    .guidemefast-legacy .guidemefast-btn {
+        border: 1px solid windowText;
+    }
+
+    .guidemefast-legacy .guidemefast-highlight {
+        outline: 3px solid Highlight;
+    }
+}
