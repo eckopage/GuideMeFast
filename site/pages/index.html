@@ -118,6 +118,7 @@ const { start } = useGuideMeFast({
                 <h3>Svelte</h3>
 ```svelte
 <script>
+    import { onDestroy } from 'svelte';
     import { createTour } from 'guidemefast/svelte';
     import 'guidemefast/styles.css';
 
@@ -127,6 +128,7 @@ const { start } = useGuideMeFast({
             { target: '#new-report', title: 'Create', content: 'Click the button.', advanceOn: 'click' },
         ],
     });
+    onDestroy(tour.destroy);
 </script>
 
 <button onclick={() => tour.start()}>Take the tour</button>
@@ -319,7 +321,7 @@ onEvent: ({ type, stepId, stepDuration, reason }) => {
                     </tbody>
                 </table>
                 <p>Each step is a labeled dialog. It takes focus, announces changes to screen readers, and gives focus back when it closes. Reduced motion, forced colors and right-to-left layouts are supported.</p>
-                <p>Tested in Chromium, Firefox and WebKit, on desktop and mobile screens. Supports Chrome and Edge 80, Firefox 78, Safari 14 and later.</p>
+                <p>Tested in Chromium, Firefox and WebKit, on desktop and mobile screens. Supports Chrome and Edge 80, Firefox 78, Safari 14 and later. A separate file covers Internet Explorer 11 on a best-effort basis: see <a href="docs/browser-support.html">browser support</a>.</p>
             </div>
         </div>
     </section>
