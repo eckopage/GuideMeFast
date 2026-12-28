@@ -1,27 +1,30 @@
 ---
 title: GuideMeFast: product tours for any web app
-description: Open source product tours for vanilla JS, React, Vue, Svelte, Angular and Material-UI. Under 15 KB gzipped, accessible, no dependencies, MIT license.
+description: Walk new users through your product with interactive tours, hints and checklists. Open source, for React, Vue, Svelte, Angular and plain JavaScript.
 css: app
 js: vendor/guidemefast.min, app, demo
 bodyClass: page-home
 ---
 <main id="main">
     <section class="hero" aria-labeledby="hero-title">
-        <div class="wrap hero-intro">
-            <h1 id="hero-title">Show people <span class="spot">where to click</span></h1>
+        <div class="wrap hero-grid">
             <div class="hero-copy">
-                <p>GuideMeFast adds product tours to any web app. It highlights one element, explains it, and moves on once the user has done the step. One small TypeScript engine, no dependencies, MIT license.</p>
+                <h1 id="hero-title">Walk new users through your product</h1>
+                <p>GuideMeFast adds interactive tours, hints and checklists to any web app. Steps can wait for a real click, choice or form, so people learn by doing.</p>
+                <div class="hero-actions">
+                    <a class="button" href="docs/index.html">Get started</a>
+                    <a class="button button-quiet" href="playground.html">Open the playground</a>
+                </div>
                 <div class="install">
                     <code id="install-command">npm install guidemefast</code>
-                    <button type="button" class="js-only" data-copy="#install-command">Copy</button>
+                    <button type="button" class="js-only" id="install-copy" data-copy="#install-command">Copy</button>
                 </div>
             </div>
-        </div>
 
-        <div class="wrap">
             <div class="demo" id="demo">
                 <div class="demo-controls" id="demo-look">
-                    <label>Tour theme
+                    <p>Live demo</p>
+                    <label>Theme
                         <select id="demo-theme">
                             <option value="light">Light</option>
                             <option value="dark">Dark</option>
@@ -36,15 +39,36 @@ bodyClass: page-home
                             <option value="ar" lang="ar">العربية</option>
                         </select>
                     </label>
-                    <button type="button" class="button js-only" id="demo-start">Start the tour</button>
                 </div>
-                {{app}}
-            </div>
-            <div class="demo-notes">
-                <p>This is a working page, not a video. Choose Editor or Viewer in the first step and the tour takes a different path.</p>
-                <p class="demo-event js-only"><code>onEvent</code> <span id="demo-event">Start the tour to see what your analytics would receive.</span></p>
+                <div class="demo-stage" id="demo-stage">
+                    {{app}}
+                    <!-- A still of the first step. The real tour replaces it. -->
+                    <div class="demo-poster guidemefast-overlay js-only" id="demo-poster">
+                        <div class="guidemefast-highlight"></div>
+                        <div class="demo-step">
+                            <p class="guidemefast-title" data-intro="0">Try it right here</p>
+                            <p class="guidemefast-body" data-intro="1">Create a report in this sample app. The tour waits for you at each step.</p>
+                            <div class="demo-step-foot">
+                                <span class="guidemefast-step-counter" data-intro="3">5 steps</span>
+                                <button type="button" class="guidemefast-btn guidemefast-btn-primary" id="demo-start" data-intro="2">Start the tour</button>
+                            </div>
+                            <div class="guidemefast-arrow" aria-hidden="true"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="demo-log js-only">
+                    <p><code>onEvent</code> <span id="demo-event">Events for your analytics appear here.</span></p>
+                    <button type="button" id="demo-restart" hidden>Restart the tour</button>
+                </div>
             </div>
         </div>
+
+        <dl class="wrap specs">
+            <div><dt>Size</dt><dd>{{coreSize}} gzipped, styles included</dd></div>
+            <div><dt>Dependencies</dt><dd>None</dd></div>
+            <div><dt>Works with</dt><dd>React, Vue, Svelte, Angular, plain JavaScript</dd></div>
+            <div><dt>License</dt><dd>MIT, free for commercial use</dd></div>
+        </dl>
     </section>
 
     <section class="wrap section" aria-labeledby="stack-title">
