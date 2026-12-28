@@ -1,0 +1,9 @@
+{
+    "id": "ok",
+    "steps": [
+        { "id": "welcome", "title": "Welcome", "content": "Hello" },
+        { "id": "search", "title": "Find anything", "target": "#search", "content": "Search" },
+        { "id": "late", "target": "#late", "content": "Rendered late" },
+        { "id": "save", "url": "settings.html", "target": "#save", "content": "On another page" }
+    ]
+}
