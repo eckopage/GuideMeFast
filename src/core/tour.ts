@@ -1189,7 +1189,7 @@ export class EnhancedGuideMeFast {
         }
         backdrop.style.clipPath = clip;
         // Without clip-path support, let every click through rather than none.
-        backdrop.style.pointerEvents = clip && !backdrop.style.clipPath ? 'none' : '';
+        backdrop.style.pointerEvents = clip && !('clipPath' in document.documentElement.style) ? 'none' : '';
     }
 
     // ------------------------------------------------------------------
