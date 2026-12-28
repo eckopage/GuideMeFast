@@ -109,7 +109,7 @@
     "type": "git",
     "url": "git+https://github.com/eckopage/GuideMeFast.git"
   },
-  "homepage": "https://github.com/eckopage/GuideMeFast#readme",
+  "homepage": "https://eckopage.github.io/GuideMeFast/",
   "bugs": {
     "url": "https://github.com/eckopage/GuideMeFast/issues"
   },
@@ -138,6 +138,9 @@
     "lint:fix": "eslint . --fix",
     "type-check": "tsc -p tsconfig.json",
     "size": "node scripts/size.mjs",
+    "check:es5": "node scripts/check-es5.mjs",
+    "site:build": "node scripts/build-site.mjs",
+    "site": "npm run build && npm run site:build && node scripts/serve.mjs",
     "screenshot": "node scripts/screenshot.mjs",
     "prepublishOnly": "npm run lint && npm run type-check && npm test && npm run build"
   },
