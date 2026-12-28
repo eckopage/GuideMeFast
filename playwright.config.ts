@@ -25,5 +25,12 @@ export default defineConfig({
         { name: 'webkit', use: { ...devices['Desktop Safari'] } },
         { name: 'mobile-safari', use: { ...devices['iPhone 13'] } },
         { name: 'mobile-chrome', use: { ...devices['Pixel 7'] } },
+        // The browsers people actually install. Opt in, because they must be on the machine.
+        ...(process.env.E2E_BRANDED
+            ? [
+                { name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
+                { name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge' } },
+            ]
+            : []),
     ],
 });
