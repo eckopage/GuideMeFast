@@ -492,7 +492,7 @@ jobs:
           - { name: 'Linux: Firefox', os: ubuntu-latest, install: firefox, projects: '--project=firefox' }
           - { name: 'macOS: Safari engine, iPhone', os: macos-latest, install: webkit, projects: '--project=webkit --project=mobile-safari' }
           - { name: 'macOS: Firefox', os: macos-latest, install: firefox, projects: '--project=firefox' }
-          - { name: 'Windows: Edge, Chrome', os: windows-latest, install: 'chrome msedge', projects: '--project=edge --project=chrome', branded: '1' }
+          - { name: 'Windows: Edge, Chrome', os: windows-latest, install: 'chromium chrome msedge', projects: '--project=edge --project=chrome', branded: '1' }
 
     name: e2e (${{ matrix.name }})
 
