@@ -12,7 +12,13 @@ On iOS and iPadOS, other browsers normally use Safari's engine, so the Safari ro
 
 ## What is tested
 
-The end-to-end tests run with Playwright in Chromium, Firefox and WebKit on Linux, and in emulated iPhone (WebKit) and Pixel (Chromium) viewports. Chromium stands in for Chrome, Edge and Opera, WebKit for Safari.
+Every pull request runs the end-to-end tests with Playwright:
+
+| System | Browsers |
+| --- | --- |
+| Linux | Chromium, Firefox, an emulated Pixel (Chromium) |
+| macOS | WebKit, the engine of Safari, an emulated iPhone (WebKit), Firefox |
+| Windows | Microsoft Edge, Google Chrome |
 
 Emulated phones have the right viewport, touch events and user agent, but they are not physical devices. The tests use the current engines, not the oldest versions in the table: those minimums follow from the syntax and APIs the bundles use.
 
