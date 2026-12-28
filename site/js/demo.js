@@ -146,6 +146,7 @@
         id: 'landing',
         ...look(),
         onEvent: showEvent,
+        onComplete: () => checklist.complete('tour'),
     });
 
     const applyLook = () => {
@@ -164,8 +165,32 @@
         void tour.start(0);
     };
 
+    // ------------------------------------------------------------------
+    // The checklist further down
+    // ------------------------------------------------------------------
+
+    const checklist = new window.GuideMeFastExtras.GuideMeFastChecklist({
+        id: 'landing',
+        container: '#first-steps',
+        title: 'Your first steps',
+        dismissible: false,
+        theme: 'auto',
+        items: [
+            { id: 'tour', title: 'Take the tour', description: 'Create a report in the demo', onClick: start, completeOn: 'manual' },
+            {
+                id: 'install',
+                title: 'Copy the install command',
+                description: 'npm install guidemefast',
+                onClick: () => document.getElementById('install-copy').click(),
+            },
+            { id: 'docs', title: 'Write your first step', description: 'Quick start in the docs', href: 'docs/reference.html#quick-start' },
+        ],
+    });
+    checklist.mount();
+
     document.getElementById('demo-start').addEventListener('click', start);
     restartButton.addEventListener('click', start);
+    document.getElementById('install-copy').addEventListener('click', () => checklist.complete('install'));
     // Visitors may also just use the app.
     ['pointerdown', 'focusin'].forEach((type) => document.getElementById('app').addEventListener(type, removePoster));
     window.addEventListener('resize', drawPoster);
