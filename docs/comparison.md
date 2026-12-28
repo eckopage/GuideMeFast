@@ -16,7 +16,7 @@ Something wrong or out of date? Please [open an issue](https://github.com/eckopa
 | GitHub stars | Few: a young project | [27,400](https://github.com/nilbuild/driver.js) | [13,900](https://github.com/shipshapecode/shepherd) | [23,500](https://github.com/usablica/intro.js) | [7,900](https://github.com/gilbarbara/react-joyride) |
 | npm downloads per week | Few | [4.1 million](https://www.npmjs.com/package/driver.js) | [630,000](https://www.npmjs.com/package/shepherd.js) | [190,000](https://www.npmjs.com/package/intro.js) | [1.9 million](https://www.npmjs.com/package/react-joyride) |
 | Runtime dependencies | None | None | None | None | [10, plus React](https://github.com/gilbarbara/react-joyride/blob/main/package.json) |
-| JS + CSS, gzipped | 14.8 KB | 16.7 KB | 11.6 KB | 29.3 KB | 25.2 KB without React |
+| JS + CSS, gzipped | 14.4 KB | 16.7 KB | 11.6 KB | 29.3 KB | 25.2 KB without React |
 
 The license rows repeat what the projects say about themselves and are not legal advice. Read the license, and ask the project or a lawyer if you are unsure. Both dual-licensed projects are free for open-source and non-commercial projects.
 
@@ -28,7 +28,7 @@ Stars are rounded. Downloads are for 2026-12-21 to 2026-12-27 and include automa
 
 | Library | Files | JS | CSS |
 | --- | --- | --- | --- |
-| GuideMeFast 5.1 | `dist/guidemefast.min.js` (styles included) | 14.8 KB | |
+| GuideMeFast 5.1 | `dist/guidemefast.min.js` (styles included) | 14.4 KB | |
 | Driver.js 1.14.0 | `dist/driver.js.iife.js`, `dist/driver.css` | 14.8 KB | 1.9 KB |
 | Shepherd.js 16.0.0 | `dist/js/shepherd.mjs`, `dist/css/shepherd.css` | 10.6 KB | 1.0 KB |
 | Intro.js 8.8.0 | `minified/intro.min.js`, `minified/introjs.min.css` | 27.2 KB | 2.1 KB |
