@@ -1,0 +1,51 @@
+<div class="app" id="app" lang="en">
+    <nav class="app-side" id="navigation" aria-label="Demo app">
+        <span class="app-brand"><i aria-hidden="true"></i><span data-t="brand">Dashboard</span></span>
+        <ul>
+            <li><span data-t="overview">Overview</span></li>
+            <li class="is-active"><span data-t="reports">Reports</span></li>
+            <li><span data-t="customers">Customers</span></li>
+            <li><span data-t="team">Team</span></li>
+            <li><span data-t="settings">Settings</span></li>
+        </ul>
+    </nav>
+    <div class="app-main">
+        <div class="app-bar">
+            <label class="app-search" id="search">
+                <span class="sr-only" data-t="search">Search reports</span>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5 12l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input type="search" placeholder="Search reports" data-t-placeholder="search" autocomplete="off">
+            </label>
+            <fieldset class="app-role" id="role">
+                <legend class="sr-only" data-t="role">Your role</legend>
+                <label><input type="radio" name="app-role" value="editor" checked><span data-t="editor">Editor</span></label>
+                <label><input type="radio" name="app-role" value="viewer"><span data-t="viewer">Viewer</span></label>
+            </fieldset>
+        </div>
+        <section class="app-chart" id="chart">
+            <p><span data-t="visits">Visits per week</span></p>
+            <div class="app-bars" aria-hidden="true"><i style="height:38%"></i><i style="height:52%"></i><i style="height:45%"></i><i style="height:64%"></i><i style="height:58%"></i><i style="height:72%"></i><i style="height:66%"></i><i style="height:84%"></i><i style="height:78%"></i><i style="height:93%"></i></div>
+        </section>
+        <div class="app-head">
+            <p class="app-title" data-t="reports">Reports</p>
+            <label class="app-filter" id="status-filter"><span data-t="status">Status</span>
+                <select>
+                    <option value="" data-t="all">All</option>
+                    <option value="live" data-t="live">Live</option>
+                    <option value="draft" data-t="draft">Draft</option>
+                </select>
+            </label>
+            <button class="app-button" id="new-report" type="button" data-t="newReport">New report</button>
+        </div>
+        <form class="app-composer" id="composer" hidden>
+            <label><span data-t="name">Report name</span><input name="name" required maxlength="40" autocomplete="off"></label>
+            <button class="app-button" type="submit" data-t="create">Create</button>
+            <button class="app-button app-button-quiet" type="button" data-cancel data-t="cancel">Cancel</button>
+        </form>
+        <ul class="app-list" id="reports">
+            <li data-status="live"><b data-t="r1">Weekly traffic</b><span data-t="live">Live</span></li>
+            <li data-status="live"><b data-t="r2">Sign-ups by country</b><span data-t="live">Live</span></li>
+            <li data-status="draft"><b data-t="r3">Trial conversions</b><span data-t="draft">Draft</span></li>
+        </ul>
+    </div>
+</div>
