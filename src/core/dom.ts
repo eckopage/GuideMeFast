@@ -37,6 +37,12 @@ export function resolveTarget(target: TourTarget | undefined): Element | null {
     }
 }
 
+/** Does the element take up space on the page? */
+export function isVisible(element: Element | null): boolean {
+    const rect = element && element.getBoundingClientRect();
+    return !!rect && (rect.width > 0 || rect.height > 0);
+}
+
 const FOCUSABLE = [
     'a[href]',
     'button:not([disabled])',
@@ -52,6 +58,8 @@ export function getFocusable(container: Element): HTMLElement[] {
         (el: HTMLElement) => el.offsetParent !== null || el.getClientRects().length > 0,
     ) as HTMLElement[];
 }
+
+export const isFocusable = (element: Element): element is HTMLElement => element.matches(FOCUSABLE);
 
 /** True when a key event should be left alone because the user is typing. */
 export function isEditableTarget(target: EventTarget | null): boolean {

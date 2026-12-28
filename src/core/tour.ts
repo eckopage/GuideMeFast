@@ -5,17 +5,25 @@ import {
     getFocusable,
     getViewport,
     isBrowser,
+    isFocusable,
+    isVisible,
     prefersReducedMotion,
     resolveTarget,
 } from './dom';
 import { KeyboardNavigationService } from './keyboard';
+import { isCurrentUrl, isHashChange } from './navigation';
+import { createProgressStore } from './persistence';
 import { computePosition, isRectInViewport } from './positioning';
 import { formatText, isRtlLocale, pickText, resolveTranslations } from './translations';
 import type {
+    AdvanceOn,
     Rect,
+    SavedTourState,
+    StepContext,
     TooltipRenderContext,
     TourCloseReason,
     TourConfig,
+    TourEventType,
     TourStep,
     TourTexts,
     UserBehavior,
@@ -48,7 +56,15 @@ const DEFAULTS: Omit<TourConfig, 'steps'> = {
     closeOnClickOutside: false,
 };
 
+const DEFAULT_WAIT = 5000;
+const POLL_INTERVAL = 50;
+
 let instanceCounter = 0;
+
+const logError = (message: string, error: unknown): void => {
+    // eslint-disable-next-line no-console
+    console.error(`[GuideMeFast] ${message}`, error);
+};
 
 /**
  * Framework-agnostic tour engine. Used directly in vanilla JS (and via the CDN
@@ -72,6 +88,14 @@ export class EnhancedGuideMeFast {
     private resizeObserver: ResizeObserver | null = null;
     private observedTarget: Element | null = null;
     private session = 0;
+    /** Identifies the latest step change, so that an outdated one can stop itself. */
+    private transition = 0;
+    /** Indices of the steps the user came through, for Previous. */
+    private history: number[] = [];
+    private advanceEvent: string | null = null;
+    private viewing = false;
+    private stepStartedAt = 0;
+    private tourStartedAt = 0;
     private animateTimer: ReturnType<typeof setTimeout> | null = null;
     private readonly id: string;
 
@@ -91,6 +115,7 @@ export class EnhancedGuideMeFast {
         this.handleTooltipClick = this.handleTooltipClick.bind(this);
         this.handleBackdropClick = this.handleBackdropClick.bind(this);
         this.updatePositions = this.updatePositions.bind(this);
+        this.handleAdvance = this.handleAdvance.bind(this);
         this.handleSkip = this.handleSkip.bind(this);
         this.handleClose = this.handleClose.bind(this);
     }
@@ -99,29 +124,85 @@ export class EnhancedGuideMeFast {
     // Public API
     // ------------------------------------------------------------------
 
-    /** Start the tour, optionally at a given step. */
-    async start(stepIndex = 0): Promise<void> {
-        if (this.isActive || !isBrowser() || !this.config.steps.length) {
-            return;
+    /**
+     * Start the tour at the given step, at the saved one (see `persist`) or at the
+     * beginning. Resolves to `false` when there is nothing to show: no visible
+     * steps, or a `persist.once` tour the user has already seen.
+     */
+    async start(stepIndex?: number): Promise<boolean> {
+        if (this.isActive) {
+            return true;
+        }
+        const saved = this.getSavedState();
+        if (!isBrowser() || (saved && saved.status !== 'active' && createProgressStore(this.config)?.once)) {
+            return false;
+        }
+
+        const resumed = stepIndex === undefined && saved?.status === 'active';
+        const wanted = resumed ? this.savedIndex(saved) : stepIndex || 0;
+        const first = (): number => {
+            const from = Math.min(Math.max(0, wanted), this.config.steps.length - 1);
+            const forward = this.findVisible(from, 1);
+            return forward === -1 ? this.findVisible(from, -1) : forward;
+        };
+        if (first() === -1) {
+            return false;
         }
 
         const session = ++this.session;
         this.isActive = true;
-        this.currentStep = Math.min(Math.max(0, stepIndex), this.config.steps.length - 1);
+        this.history = [];
+        this.currentStep = first();
         this.previouslyFocused = document.activeElement;
 
         if (this.aiService && this.config.ai?.features?.optimizeFlow) {
             const optimized = await this.aiService.optimizeTourFlow(this.config.steps, this.userBehavior);
             if (session !== this.session) {
-                return;
+                return true;
             }
             this.config.steps = optimized;
+            this.currentStep = Math.max(0, first());
         }
 
         this.createElements();
-        this.attachEventListeners();
+        this.toggleEventListeners(true);
+        this.tourStartedAt = this.stepStartedAt = Date.now();
         this.config.onStart?.();
-        await this.showStep(true);
+        this.emit('tour_start', { resumed });
+        await this.goTo(this.currentStep, 1, true);
+        return true;
+    }
+
+    /**
+     * Continue a tour that was interrupted by a page load. Call it on every page
+     * of a multi-page tour. Does nothing (and resolves to `false`) without saved
+     * progress, or while the user is on another page than the saved step.
+     */
+    async resume(): Promise<boolean> {
+        const saved = this.getSavedState();
+        if (this.isActive || saved?.status !== 'active') {
+            return false;
+        }
+        // Never navigate from here: a redirect (e.g. to a login page) would loop.
+        const step = this.config.steps[this.savedIndex(saved)];
+        return !step || (step.url && !isCurrentUrl(step.url)) ? false : this.start();
+    }
+
+    /** Forget the saved progress and start from the beginning, even if the tour has been seen. */
+    async restart(): Promise<boolean> {
+        this.close('api');
+        this.reset();
+        return this.start(0);
+    }
+
+    /** Forget the saved progress. */
+    reset(): void {
+        createProgressStore(this.config)?.clear();
+    }
+
+    /** Progress saved by `persist`, or `null`. */
+    getSavedState(): SavedTourState | null {
+        return (isBrowser() && createProgressStore(this.config)?.read()) || null;
     }
 
     /** Close the tour without calling `onComplete` / `onSkip`. */
@@ -135,10 +216,22 @@ export class EnhancedGuideMeFast {
             return;
         }
 
+        this.leaveStep();
+        if (reason === 'complete') {
+            this.emit('tour_complete');
+        } else {
+            this.emit('tour_dismiss', { reason });
+        }
+        // Not closed by the user (e.g. on unmount): keep the progress.
+        if (reason !== 'api' && reason !== 'missing') {
+            this.save(reason === 'complete' ? 'completed' : 'dismissed', this.currentStep);
+        }
+
         this.session++;
+        this.transition++;
         this.isActive = false;
         this.loading = false;
-        this.removeEventListeners();
+        this.toggleEventListeners(false);
         this.removeElements();
         this.currentStep = 0;
 
@@ -180,33 +273,38 @@ export class EnhancedGuideMeFast {
         if (!ok || !this.isActive) {
             return;
         }
-        if (this.isLastStep()) {
+        const target = this.nextIndex();
+        if (target === null) {
             this.complete();
         } else {
-            this.currentStep++;
-            await this.showStep();
+            this.history.push(this.currentStep);
+            await this.goTo(target, 1);
         }
     }
 
     async prev(): Promise<void> {
-        if (!this.isActive || this.loading || this.currentStep === 0) {
+        if (!this.isActive || this.loading || this.previousIndex() === -1) {
             return;
         }
         const step = this.config.steps[this.currentStep];
         const ok = await this.runStepHook(step?.onPrev);
-        if (!ok || !this.isActive) {
+        const target = this.previousIndex();
+        if (!ok || !this.isActive || target === -1) {
             return;
         }
-        this.currentStep--;
-        await this.showStep();
+        const visited = this.history.lastIndexOf(target);
+        this.history.length = visited === -1 ? 0 : visited;
+        await this.goTo(target, -1);
     }
 
-    async goToStep(stepIndex: number): Promise<void> {
-        if (!this.isActive || stepIndex < 0 || stepIndex >= this.config.steps.length) {
+    /** Jump to a step by index or `id`. */
+    async goToStep(step: number | string): Promise<void> {
+        const index = this.indexOfStep(step);
+        if (!this.isActive || index === -1) {
             return;
         }
-        this.currentStep = stepIndex;
-        await this.showStep();
+        this.history = [];
+        await this.goTo(index, 1);
     }
 
     /** Finish the tour: calls `onComplete`, then closes. */
@@ -230,8 +328,7 @@ export class EnhancedGuideMeFast {
             try {
                 this.config.onSkip?.();
             } catch (error) {
-                // eslint-disable-next-line no-console
-                console.error('[GuideMeFast] Error in onSkip:', error);
+                logError('Error in onSkip:', error);
             }
         }
         this.close('skip');
@@ -258,7 +355,14 @@ export class EnhancedGuideMeFast {
     }
 
     isLastStep(): boolean {
-        return this.currentStep === this.config.steps.length - 1;
+        return this.nextIndex() === null;
+    }
+
+    /** `false` while the step waits for its `advanceOn` event instead of the Next button. */
+    canGoNext(): boolean {
+        const step = this.config.steps[this.currentStep];
+        // Never strand the user on a step whose target is gone.
+        return !step?.advanceOn || step.showNext === true || !isVisible(resolveTarget(step.target));
     }
 
     /** Recalculate the highlight and tooltip position (e.g. after a layout change). */
@@ -272,13 +376,12 @@ export class EnhancedGuideMeFast {
     }
 
     getProgress(): number {
-        if (!this.config.steps.length) {
-            return 0;
-        }
-        return Math.round(((this.currentStep + 1) / this.config.steps.length) * 100);
+        const { number, total } = this.count();
+        return total ? Math.round((number / total) * 100) : 0;
     }
 
     addStep(step: TourStep, index: number | null = null): void {
+        this.history = [];
         if (index === null || index === undefined || index >= this.config.steps.length) {
             this.config.steps.push(step);
         } else {
@@ -298,6 +401,7 @@ export class EnhancedGuideMeFast {
             return;
         }
         this.config.steps.splice(index, 1);
+        this.history = [];
 
         if (!this.config.steps.length) {
             this.close('api');
@@ -307,7 +411,7 @@ export class EnhancedGuideMeFast {
             this.currentStep = Math.max(0, this.currentStep - 1);
         }
         if (this.isActive) {
-            void this.showStep();
+            void this.goTo(this.currentStep, 1);
         }
     }
 
@@ -337,6 +441,7 @@ export class EnhancedGuideMeFast {
             }
             this.currentStep = Math.min(this.currentStep, this.config.steps.length - 1);
             this.applyRootAttributes();
+            this.listenForAdvance();
             this.render();
             this.updatePositions();
         }
@@ -434,6 +539,244 @@ export class EnhancedGuideMeFast {
     }
 
     // ------------------------------------------------------------------
+    // Flow
+    // ------------------------------------------------------------------
+
+    private stepContext(stepIndex: number): StepContext {
+        return { user: this.userContext, stepIndex };
+    }
+
+    private isShown(index: number): boolean {
+        const { showIf } = this.config.steps[index];
+        return !showIf || !!showIf(this.stepContext(index));
+    }
+
+    /** First visible step from `index` on, looking in `direction`. `-1` when there is none. */
+    private findVisible(index: number, direction: 1 | -1): number {
+        let i = index;
+        while (i >= 0 && i < this.config.steps.length) {
+            if (this.isShown(i)) {
+                return i;
+            }
+            i += direction;
+        }
+        return -1;
+    }
+
+    private indexOfStep(step: number | string): number {
+        const { steps } = this.config;
+        if (typeof step === 'number') {
+            return steps[step] ? step : -1;
+        }
+        for (let i = 0; i < steps.length; i++) {
+            if (steps[i].id === step) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Where Next leads, or `null` when it finishes the tour. */
+    private nextIndex(): number | null {
+        const { nextStep } = this.config.steps[this.currentStep] || {};
+        const wanted = typeof nextStep === 'function' ? nextStep(this.stepContext(this.currentStep)) : nextStep;
+        if (wanted === null) {
+            return null;
+        }
+        const jump = wanted === undefined ? -1 : this.indexOfStep(wanted);
+        const next = this.findVisible(jump === -1 ? this.currentStep + 1 : jump, 1);
+        return next === -1 ? null : next;
+    }
+
+    /** Where Previous leads, or `-1` on the first step. */
+    private previousIndex(): number {
+        for (let i = this.history.length - 1; i >= 0; i--) {
+            const index = this.history[i];
+            if (this.config.steps[index] && this.isShown(index)) {
+                return index;
+            }
+        }
+        return this.findVisible(this.currentStep - 1, -1);
+    }
+
+    /** Position of the current step among the visible ones. */
+    private count(): { number: number; total: number } {
+        let number = 0;
+        let total = 0;
+        this.config.steps.forEach((_step, index) => {
+            if (index === this.currentStep || this.isShown(index)) {
+                total++;
+                number += index <= this.currentStep ? 1 : 0;
+            }
+        });
+        return { number, total };
+    }
+
+    private savedIndex(saved: SavedTourState): number {
+        const byId = saved.stepId ? this.indexOfStep(saved.stepId) : -1;
+        return byId === -1 ? saved.stepIndex : byId;
+    }
+
+    private save(status: SavedTourState['status'], stepIndex: number): void {
+        createProgressStore(this.config)?.write({ status, stepIndex, stepId: this.config.steps[stepIndex]?.id });
+    }
+
+    private emit(type: TourEventType, extra?: { reason?: TourCloseReason; resumed?: boolean }): void {
+        if (!this.config.onEvent) {
+            return;
+        }
+        const { number, total } = this.count();
+        const now = Date.now();
+        try {
+            this.config.onEvent({
+                type,
+                tourId: this.config.id,
+                stepIndex: this.currentStep,
+                stepId: this.config.steps[this.currentStep]?.id,
+                stepNumber: number,
+                totalSteps: total,
+                stepDuration: now - this.stepStartedAt,
+                tourDuration: now - this.tourStartedAt,
+                ...extra,
+            });
+        } catch (error) {
+            // Analytics must never break the tour.
+            logError('Error in onEvent:', error);
+        }
+    }
+
+    private leaveStep(): void {
+        if (this.viewing) {
+            this.viewing = false;
+            this.emit('step_leave');
+        }
+    }
+
+    /**
+     * Make a step ready (open its page, wait for its target), then show it.
+     * The current step stays on screen, busy, in the meantime.
+     */
+    private async goTo(index: number, direction: 1 | -1, initial = false): Promise<void> {
+        const transition = ++this.transition;
+        const step = this.config.steps[index];
+        const { url, target } = step;
+
+        const busy = (): void => {
+            if (initial && this.elements.overlay) {
+                this.elements.overlay.style.display = 'none';
+            }
+            this.setLoading(true);
+        };
+
+        if (url && !isCurrentUrl(url)) {
+            this.leaveStep();
+            this.save('active', index);
+            busy();
+            if (this.config.navigate) {
+                try {
+                    await this.config.navigate(url, step);
+                } catch (error) {
+                    logError('Navigation failed:', error);
+                }
+            } else {
+                const samePage = isHashChange(url);
+                window.location.assign(url);
+                if (!samePage) {
+                    return; // The page is unloading; `resume()` takes over on the next one.
+                }
+            }
+        }
+
+        const wait = step.waitForTarget ?? this.config.waitForTarget ?? !!url;
+        const deadline = Date.now() + (wait === true ? DEFAULT_WAIT : wait || 0);
+        while (target && transition === this.transition && !isVisible(resolveTarget(target)) && Date.now() < deadline) {
+            if (!this.loading) {
+                busy();
+            }
+            await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL));
+        }
+        if (transition !== this.transition) {
+            return;
+        }
+        if (this.loading) {
+            this.setLoading(false);
+        }
+
+        this.leaveStep();
+        this.currentStep = index;
+
+        if (target && !isVisible(resolveTarget(target))) {
+            this.emit('target_missing');
+            const behavior = step.onMissingTarget || this.config.onMissingTarget;
+            if (behavior === 'close') {
+                this.close('missing');
+                return;
+            }
+            if (behavior === 'skip') {
+                const other = direction === 1 ? this.nextIndex() : this.previousIndex();
+                if (other !== null && other !== -1) {
+                    await this.goTo(other, direction, initial);
+                } else if (direction === 1) {
+                    this.complete();
+                } else {
+                    // Nothing before it: go back to where the user came from.
+                    await this.goTo(this.nextIndex() ?? index, 1);
+                }
+                return;
+            }
+        }
+
+        if (this.elements.overlay) {
+            this.elements.overlay.style.display = '';
+        }
+        this.save('active', index);
+        this.listenForAdvance();
+        await this.showStep(initial);
+    }
+
+    /** Listen for the current step's `advanceOn` event. */
+    private listenForAdvance(): void {
+        const advanceOn = this.isActive ? this.config.steps[this.currentStep]?.advanceOn : undefined;
+        const event = advanceOn ? (typeof advanceOn === 'string' ? advanceOn : advanceOn.event) : null;
+        if (event === this.advanceEvent) {
+            return;
+        }
+        if (this.advanceEvent) {
+            document.removeEventListener(this.advanceEvent, this.handleAdvance, true);
+        }
+        if (event) {
+            // Capture on the document: survives re-rendered targets and stopPropagation().
+            document.addEventListener(event, this.handleAdvance, true);
+        }
+        this.advanceEvent = event;
+    }
+
+    private handleAdvance(event: Event): void {
+        const step = this.config.steps[this.currentStep];
+        if (!step?.advanceOn) {
+            return;
+        }
+        const advanceOn: Partial<AdvanceOn> = typeof step.advanceOn === 'string' ? {} : step.advanceOn;
+        const element = resolveTarget(advanceOn.target || step.target);
+        if (!element || !element.contains(event.target as Node) || (advanceOn.when && !advanceOn.when(event))) {
+            return;
+        }
+        // Let the page handle the event first.
+        const { transition } = this;
+        setTimeout(() => {
+            if (transition === this.transition) {
+                void this.next();
+            }
+        }, 0);
+    }
+
+    /** The highlighted element, when the user may interact with it. */
+    private interactiveTarget(): Element | null {
+        const step = this.config.steps[this.currentStep];
+        return step && (step.interactive || step.advanceOn) ? resolveTarget(step.target) : null;
+    }
+
+    // ------------------------------------------------------------------
     // Rendering
     // ------------------------------------------------------------------
 
@@ -517,13 +860,13 @@ export class EnhancedGuideMeFast {
 
     private buildContext(step: TourStep): TooltipRenderContext {
         const index = this.currentStep;
-        const total = this.config.steps.length;
+        const { number, total } = this.count();
         const t = this.translations;
         const tourTexts = this.config.customTexts;
         const stepTexts = step.customTexts;
         const title = typeof step.title === 'function' ? step.title(t) : step.title || '';
         const content = typeof step.content === 'function' ? step.content(t) : step.content || '';
-        const values = { current: index + 1, total, title };
+        const values = { current: number, total, title };
 
         const texts = {} as TourTexts & { stepCounterText: string };
         (Object.keys(t) as Array<keyof TourTexts>).forEach((key) => {
@@ -534,13 +877,15 @@ export class EnhancedGuideMeFast {
         return {
             step,
             stepIndex: index,
+            stepNumber: number,
             totalSteps: total,
-            isFirst: index === 0,
-            isLast: index === total - 1,
-            progress: Math.round(((index + 1) / total) * 100),
+            isFirst: this.previousIndex() === -1,
+            isLast: this.isLastStep(),
+            progress: Math.round((number / total) * 100),
             title,
             content,
             texts,
+            canGoNext: this.canGoNext(),
             canPersonalize: !!(this.aiService && step.aiContext?.personalizable),
             escapeHtml,
         };
@@ -553,11 +898,13 @@ export class EnhancedGuideMeFast {
         const bodyId = `${this.id}-body`;
         const showPrev = !isFirst && step.showPrev !== false;
         const showSkip = !isLast && step.showSkip !== false;
-        const showNext = step.showNext !== false;
+        const showNext = step.showNext !== false && ctx.canGoNext;
+        const button = (action: Action, className: string, label: string, icon = ''): string =>
+            `<button type="button" class="guidemefast-btn guidemefast-${className}" data-gmf-action="${action}">${icon}${escapeHtml(label)}</button>`;
 
         return [
             showProgress
-                ? `<div class="guidemefast-progress" role="progressbar" aria-valuemin="1" aria-valuemax="${ctx.totalSteps}" aria-valuenow="${ctx.stepIndex + 1}" aria-label="${escapeHtml(texts.progressAriaLabel)}"><div class="guidemefast-progress-bar" style="width:${ctx.progress}%"></div></div>`
+                ? `<div class="guidemefast-progress" role="progressbar" aria-valuemin="1" aria-valuemax="${ctx.totalSteps}" aria-valuenow="${ctx.stepNumber}" aria-label="${escapeHtml(texts.progressAriaLabel)}"><div class="guidemefast-progress-bar" style="width:${ctx.progress}%"></div></div>`
                 : '',
             '<div class="guidemefast-header">',
             showStepNumbers ? `<span class="guidemefast-step-counter">${escapeHtml(texts.stepCounterText)}</span>` : '',
@@ -568,17 +915,17 @@ export class EnhancedGuideMeFast {
             `<div class="guidemefast-body" id="${bodyId}">${ctx.content}</div>`,
             '</div>',
             ctx.canPersonalize
-                ? `<button type="button" class="guidemefast-btn guidemefast-ai-personalize" data-gmf-action="personalize"><span aria-hidden="true">✨</span> ${escapeHtml(texts.aiPersonalizeButton)}</button>`
+                ? button('personalize', 'ai-personalize', texts.aiPersonalizeButton, '<span aria-hidden="true">✨</span> ')
                 : '',
             '<div class="guidemefast-navigation">',
             showSkip
-                ? `<button type="button" class="guidemefast-btn guidemefast-btn-ghost guidemefast-skip" data-gmf-action="skip">${escapeHtml(texts.skip)}</button>`
+                ? button('skip', 'btn-ghost guidemefast-skip', texts.skip)
                 : '<span class="guidemefast-spacer"></span>',
             showPrev
-                ? `<button type="button" class="guidemefast-btn guidemefast-btn-secondary guidemefast-prev" data-gmf-action="prev">${escapeHtml(texts.previous)}</button>`
+                ? button('prev', 'btn-secondary guidemefast-prev', texts.previous)
                 : '',
             showNext
-                ? `<button type="button" class="guidemefast-btn guidemefast-btn-primary guidemefast-next" data-gmf-action="next">${escapeHtml(isLast ? texts.finish : texts.next)}</button>`
+                ? button('next', 'btn-primary guidemefast-next', isLast ? texts.finish : texts.next)
                 : '',
             '</div>',
             '<div class="guidemefast-arrow" aria-hidden="true"></div>',
@@ -689,7 +1036,10 @@ export class EnhancedGuideMeFast {
             this.elements.tooltip.focus({ preventScroll: true });
         }
 
+        this.viewing = true;
+        this.stepStartedAt = Date.now();
         raw.onShow?.();
+        this.emit('step_view');
         this.config.onStepChange?.(this.currentStep, raw);
     }
 
@@ -765,47 +1115,41 @@ export class EnhancedGuideMeFast {
 
     /** Synchronously position the highlight and tooltip. */
     private position(): void {
-        const { overlay, highlight, tooltip } = this.elements;
+        const { overlay, backdrop, highlight, tooltip } = this.elements;
         const step = this.config.steps[this.currentStep];
-        if (!overlay || !highlight || !tooltip || !step) {
+        if (!overlay || !backdrop || !highlight || !tooltip || !step) {
             return;
         }
 
         const viewport = getViewport();
         const target = resolveTarget(step.target);
-        let targetRect: Rect | null = null;
+        // The spotlight: the target plus some breathing room.
+        let spot: Rect | null = null;
 
-        if (target) {
+        if (target && isVisible(target)) {
             const rect = target.getBoundingClientRect();
-            const visible = rect.width > 0 || rect.height > 0;
-            if (visible) {
-                targetRect = { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
-            }
-        }
-
-        overlay.classList.toggle('guidemefast-no-target', !targetRect);
-
-        if (targetRect) {
             const padding = this.config.highlightPadding ?? 8;
-            highlight.style.display = '';
-            highlight.style.transform = `translate(${targetRect.left - padding}px, ${targetRect.top - padding}px)`;
-            highlight.style.width = `${targetRect.width + padding * 2}px`;
-            highlight.style.height = `${targetRect.height + padding * 2}px`;
-        } else {
-            highlight.style.display = 'none';
+            spot = {
+                top: rect.top - padding,
+                left: rect.left - padding,
+                width: rect.width + padding * 2,
+                height: rect.height + padding * 2,
+            };
         }
+
+        overlay.classList.toggle('guidemefast-no-target', !spot);
+        highlight.style.display = spot ? '' : 'none';
+        if (spot) {
+            highlight.style.transform = `translate(${spot.left}px, ${spot.top}px)`;
+            highlight.style.width = `${spot.width}px`;
+            highlight.style.height = `${spot.height}px`;
+        }
+
+        this.openBackdrop(backdrop, this.interactiveTarget() ? spot : null);
 
         const size = { width: tooltip.offsetWidth || 320, height: tooltip.offsetHeight || 180 };
-        const padding = this.config.highlightPadding ?? 8;
         const result = computePosition({
-            target: targetRect
-                ? {
-                    top: targetRect.top - padding,
-                    left: targetRect.left - padding,
-                    width: targetRect.width + padding * 2,
-                    height: targetRect.height + padding * 2,
-                }
-                : null,
+            target: spot,
             tooltip: size,
             viewport,
             placement: step.placement || 'auto',
@@ -832,6 +1176,22 @@ export class EnhancedGuideMeFast {
         }
     }
 
+    /** Cut a hole in the click catcher so that the target can be used. */
+    private openBackdrop(backdrop: HTMLElement, hole: Rect | null): void {
+        this.elements.tooltip?.setAttribute('aria-modal', String(!hole));
+        let clip = '';
+        if (hole) {
+            const left = `${hole.left}px`;
+            const top = `${hole.top}px`;
+            const right = `${hole.left + hole.width}px`;
+            const bottom = `${hole.top + hole.height}px`;
+            clip = `polygon(0 0,0 100%,${left} 100%,${left} ${top},${right} ${top},${right} ${bottom},${left} ${bottom},${left} 100%,100% 100%,100% 0)`;
+        }
+        backdrop.style.clipPath = clip;
+        // Without clip-path support, let every click through rather than none.
+        backdrop.style.pointerEvents = clip && !backdrop.style.clipPath ? 'none' : '';
+    }
+
     // ------------------------------------------------------------------
     // Events
     // ------------------------------------------------------------------
@@ -846,8 +1206,7 @@ export class EnhancedGuideMeFast {
             await hook();
             return session === this.session;
         } catch (error) {
-            // eslint-disable-next-line no-console
-            console.error('[GuideMeFast] Step hook failed:', error);
+            logError('Step hook failed:', error);
             return false;
         } finally {
             if (session === this.session) {
@@ -865,12 +1224,8 @@ export class EnhancedGuideMeFast {
         tooltip.setAttribute('aria-busy', loading ? 'true' : 'false');
         tooltip.classList.toggle('guidemefast-is-loading', loading);
 
-        const buttons = tooltip.querySelectorAll<HTMLButtonElement>('[data-gmf-action]');
-        Array.prototype.forEach.call(buttons, (button: HTMLButtonElement) => {
-            if (button.getAttribute('data-gmf-action') === 'close') {
-                return;
-            }
-            button.disabled = loading;
+        tooltip.querySelectorAll<HTMLButtonElement>('[data-gmf-action]').forEach((button) => {
+            button.disabled = loading && button.getAttribute('data-gmf-action') !== 'close';
         });
 
         const next = tooltip.querySelector<HTMLElement>('[data-gmf-action="next"]');
@@ -942,7 +1297,10 @@ export class EnhancedGuideMeFast {
             return;
         }
 
-        this.keyboardService?.handleKeyDown(event);
+        // Keys pressed inside an interactive target belong to the page.
+        if (!this.interactiveTarget()?.contains(event.target as Node)) {
+            this.keyboardService?.handleKeyDown(event);
+        }
     }
 
     private trapFocus(event: KeyboardEvent): void {
@@ -951,6 +1309,10 @@ export class EnhancedGuideMeFast {
             return;
         }
         const focusable = getFocusable(tooltip);
+        const target = this.interactiveTarget();
+        if (target) {
+            focusable.push(...(isFocusable(target) ? [target] : []), ...getFocusable(target));
+        }
         if (!focusable.length) {
             event.preventDefault();
             tooltip.focus();
@@ -966,33 +1328,31 @@ export class EnhancedGuideMeFast {
         focusable[nextIndex].focus();
     }
 
-    private attachEventListeners(): void {
-        document.addEventListener('keydown', this.handleDocumentKeyDown, true);
-        window.addEventListener('resize', this.updatePositions, { passive: true });
+    private toggleEventListeners(on: boolean): void {
+        const { tooltip, backdrop } = this.elements;
+        const viewport = window.visualViewport;
+        const toggle = (
+            target: EventTarget | null | undefined,
+            event: string,
+            listener: (event: never) => void,
+            options?: AddEventListenerOptions | boolean,
+        ): void => {
+            target?.[on ? 'addEventListener' : 'removeEventListener'](event, listener as EventListener, options);
+        };
+
+        toggle(document, 'keydown', this.handleDocumentKeyDown, true);
+        toggle(window, 'resize', this.updatePositions, { passive: true });
         // Capture phase catches scrolling inside nested containers too.
-        document.addEventListener('scroll', this.updatePositions, { passive: true, capture: true });
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', this.updatePositions);
-            window.visualViewport.addEventListener('scroll', this.updatePositions);
-        }
-        this.elements.tooltip?.addEventListener('click', this.handleTooltipClick);
-        this.elements.backdrop?.addEventListener('click', this.handleBackdropClick);
-    }
+        toggle(document, 'scroll', this.updatePositions, { passive: true, capture: true });
+        toggle(viewport, 'resize', this.updatePositions);
+        toggle(viewport, 'scroll', this.updatePositions);
+        toggle(tooltip, 'click', this.handleTooltipClick);
+        toggle(backdrop, 'click', this.handleBackdropClick);
 
-    private removeEventListeners(): void {
-        document.removeEventListener('keydown', this.handleDocumentKeyDown, true);
-        window.removeEventListener('resize', this.updatePositions);
-        document.removeEventListener('scroll', this.updatePositions, { capture: true } as EventListenerOptions);
-        if (window.visualViewport) {
-            window.visualViewport.removeEventListener('resize', this.updatePositions);
-            window.visualViewport.removeEventListener('scroll', this.updatePositions);
-        }
-        this.elements.tooltip?.removeEventListener('click', this.handleTooltipClick);
-        this.elements.backdrop?.removeEventListener('click', this.handleBackdropClick);
-        this.keyboardService?.detach();
-
-        if (this.resizeObserver) {
-            this.resizeObserver.disconnect();
+        if (!on) {
+            this.keyboardService?.detach();
+            this.listenForAdvance();
+            this.resizeObserver?.disconnect();
             this.resizeObserver = null;
             this.observedTarget = null;
         }
