@@ -73,6 +73,55 @@ test.describe('landing page', () => {
         await expect(page.locator('#reports li:visible')).toHaveCount(1);
     });
 
+    test('a still of a step makes way for the tour or the app', async ({ page }) => {
+        await page.goto(`${SITE}index.html`);
+        const poster = page.locator('#demo-poster');
+        const inside = () =>
+            page.evaluate(() => {
+                const area = document.querySelector('#demo-stage')!.getBoundingClientRect();
+                const card = document.querySelector('.demo-step')!.getBoundingClientRect();
+                return card.left >= area.left && card.right <= area.right && card.top >= area.top && card.bottom <= area.bottom;
+            });
+        const { width, height } = page.viewportSize()!;
+        for (const size of [320, width]) {
+            await page.setViewportSize({ width: size, height });
+            for (const locale of ['pl', 'es', 'ar', 'en']) {
+                await page.locator('#demo-locale').selectOption(locale);
+                await expect.poll(inside, `${locale} at ${size}px`).toBe(true);
+            }
+        }
+
+        await page.locator('#demo-start').click();
+        await expect(poster).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(tip(page)).toHaveCount(0);
+        await expect(page.locator('#demo-restart')).toBeFocused();
+
+        await page.reload();
+        await page.locator('#search input').focus();
+        await expect(poster).toHaveCount(0);
+        await page.locator('#demo-restart').click();
+        await expect(tip(page)).toContainText('1 of 5');
+    });
+
+    test('the checklist follows what the visitor does', async ({ page }) => {
+        await page.goto(`${SITE}index.html`);
+        const checklist = page.locator('#first-steps');
+        await expect(checklist).toContainText('0 of 3');
+        await page.locator('#install-copy').click();
+        await expect(checklist).toContainText('1 of 3');
+
+        await checklist.getByRole('button', { name: 'Take the tour' }).click();
+        await expect(tip(page)).toContainText('1 of 5');
+        await page.getByRole('radio', { name: 'Viewer' }).check();
+        await next(page).click();
+        await page.locator('#status-filter select').selectOption('live');
+        await next(page).click();
+        await expect(checklist).toContainText('2 of 3');
+        await page.reload();
+        await expect(checklist).toContainText('2 of 3');
+    });
+
     test('tabs work with the keyboard', async ({ page }) => {
         await page.goto(`${SITE}index.html`);
         await page.getByRole('tab', { name: 'Vanilla JS' }).focus();

@@ -386,6 +386,7 @@ readdirSync(join(site, 'pages')).forEach((file) => {
         app,
         compareLinks,
         sizes: sizeList,
+        coreSize: `${(sizes[0].bytes / 1024).toFixed(1)} KB`,
         siteUrl: SITE_URL,
         title: escapeHtml(meta.title),
         addonScripts: BUNDLES.slice(1)

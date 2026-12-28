@@ -1,27 +1,30 @@
 ---
 title: GuideMeFast: product tours for any web app
-description: Open source product tours for vanilla JS, React, Vue, Svelte, Angular and Material-UI. Under 15 KB gzipped, accessible, no dependencies, MIT license.
+description: Walk new users through your product with interactive tours, hints and checklists. Open source, for React, Vue, Svelte, Angular and plain JavaScript.
 css: app
-js: vendor/guidemefast.min, app, demo
+js: vendor/guidemefast.min, vendor/guidemefast-extras.min, app, demo
 bodyClass: page-home
 ---
 <main id="main">
     <section class="hero" aria-labeledby="hero-title">
-        <div class="wrap hero-intro">
-            <h1 id="hero-title">Show people <span class="spot">where to click</span></h1>
+        <div class="wrap hero-grid">
             <div class="hero-copy">
-                <p>GuideMeFast adds product tours to any web app. It highlights one element, explains it, and moves on once the user has done the step. One small TypeScript engine, no dependencies, MIT license.</p>
+                <h1 id="hero-title">Walk new users through your product</h1>
+                <p>GuideMeFast adds interactive tours, hints and checklists to any web app. Steps can wait for a real click, choice or form, so people learn by doing.</p>
+                <div class="hero-actions">
+                    <a class="button" href="docs/index.html">Get started</a>
+                    <a class="button button-quiet" href="playground.html">Open the playground</a>
+                </div>
                 <div class="install">
                     <code id="install-command">npm install guidemefast</code>
-                    <button type="button" class="js-only" data-copy="#install-command">Copy</button>
+                    <button type="button" class="js-only" id="install-copy" data-copy="#install-command">Copy</button>
                 </div>
             </div>
-        </div>
 
-        <div class="wrap">
             <div class="demo" id="demo">
                 <div class="demo-controls" id="demo-look">
-                    <label>Tour theme
+                    <p>Live demo</p>
+                    <label>Theme
                         <select id="demo-theme">
                             <option value="light">Light</option>
                             <option value="dark">Dark</option>
@@ -36,13 +39,129 @@ bodyClass: page-home
                             <option value="ar" lang="ar">العربية</option>
                         </select>
                     </label>
-                    <button type="button" class="button js-only" id="demo-start">Start the tour</button>
                 </div>
-                {{app}}
+                <div class="demo-stage" id="demo-stage">
+                    {{app}}
+                    <!-- A still of the first step. The real tour replaces it. -->
+                    <div class="demo-poster guidemefast-overlay js-only" id="demo-poster">
+                        <div class="guidemefast-highlight"></div>
+                        <div class="demo-step">
+                            <p class="guidemefast-title" data-intro="0">Try it right here</p>
+                            <p class="guidemefast-body" data-intro="1">Create a report in this sample app. The tour waits for you at each step.</p>
+                            <div class="demo-step-foot">
+                                <span class="guidemefast-step-counter" data-intro="3">5 steps</span>
+                                <button type="button" class="guidemefast-btn guidemefast-btn-primary" id="demo-start" data-intro="2">Start the tour</button>
+                            </div>
+                            <div class="guidemefast-arrow" aria-hidden="true"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="demo-log js-only">
+                    <p><code>onEvent</code> <span id="demo-event">Events for your analytics appear here.</span></p>
+                    <button type="button" id="demo-restart" hidden>Restart the tour</button>
+                </div>
             </div>
-            <div class="demo-notes">
-                <p>This is a working page, not a video. Choose Editor or Viewer in the first step and the tour takes a different path.</p>
-                <p class="demo-event js-only"><code>onEvent</code> <span id="demo-event">Start the tour to see what your analytics would receive.</span></p>
+        </div>
+
+        <dl class="wrap specs">
+            <div><dt>Size</dt><dd>{{coreSize}} gzipped, styles included</dd></div>
+            <div><dt>Dependencies</dt><dd>None</dd></div>
+            <div><dt>Works with</dt><dd>React, Vue, Svelte, Angular, plain JavaScript</dd></div>
+            <div><dt>License</dt><dd>MIT, free for commercial use</dd></div>
+        </dl>
+    </section>
+
+    <section class="wrap section" aria-labeledby="ways-title">
+        <div class="section-head">
+            <h2 id="ways-title">Three ways to help people get started</h2>
+            <p>Use one or combine them. A checklist item can start a tour, and a hint stays in place until someone needs it.</p>
+        </div>
+        <div class="ways">
+            <article>
+                <div class="way-art way-art-dim" aria-hidden="true">
+                    <div class="art-tour">
+                        <div class="art-lines"><i></i><i></i></div>
+                        <span class="art-target">Invite people</span>
+                        <div class="art-card">
+                            <small>2 of 5</small>
+                            <b>Bring in your team</b>
+                            <span>Click the button to continue.</span>
+                        </div>
+                    </div>
+                </div>
+                <h3>Tours</h3>
+                <p>Highlight one element at a time and explain it. Move on with Next, or when the user has done the step.</p>
+                <p><a href="docs/tours.html">Read about tours</a></p>
+            </article>
+            <article>
+                <div class="way-art" aria-hidden="true">
+                    <div class="art-hint">
+                        <div class="art-field"><span>Filter reports</span><i></i></div>
+                        <div class="art-card">
+                            <b>Saved filters</b>
+                            <span>Keep the filters you use often and open them from here.</span>
+                            <u>Got it</u>
+                        </div>
+                    </div>
+                </div>
+                <h3>Hints</h3>
+                <p>Mark a feature with a small beacon. The explanation opens when the user asks for it.</p>
+                <p><a href="playground.html#preset=hints">Try hints</a></p>
+            </article>
+            <article>
+                <div class="way-art"><div class="art-checklist" id="first-steps"></div></div>
+                <h3>Checklists</h3>
+                <p>List the first tasks and remember what is done. This one is real: it tracks what you do on this page.</p>
+                <p><a href="playground.html#preset=checklist">Try the checklist</a></p>
+            </article>
+        </div>
+    </section>
+
+    <section class="section section-tint" aria-labeledby="features-title">
+        <div class="wrap">
+            <div class="section-head">
+                <h2 id="features-title">The details are taken care of</h2>
+            </div>
+            <div class="features">
+                <div>
+                    <h3>Follows the user</h3>
+                    <dl>
+                        <dt><a href="docs/tours.html#interactive-steps">Interactive steps</a></dt>
+                        <dd>Wait for a click, a choice or a submitted form.</dd>
+                        <dt><a href="docs/tours.html#different-paths">Different paths</a></dt>
+                        <dd>Show steps by role, or jump ahead based on an answer.</dd>
+                        <dt><a href="docs/tours.html#tours-across-pages">Several pages</a></dt>
+                        <dd>Continue on the next page, also in single-page apps.</dd>
+                        <dt><a href="docs/tours.html#saved-progress">Saved progress</a></dt>
+                        <dd>Pick up after a reload, or show a tour only once.</dd>
+                    </dl>
+                </div>
+                <div>
+                    <h3>Fits your product</h3>
+                    <dl>
+                        <dt><a href="docs/index.html#frameworks">Your framework</a></dt>
+                        <dd>React, Vue, Svelte, Angular, Material-UI or a script tag.</dd>
+                        <dt><a href="docs/reference.html#customizing-the-look">Your look</a></dt>
+                        <dd>Light, dark and Material themes, or your own CSS variables.</dd>
+                        <dt><a href="docs/reference.html#languages">Eight languages</a></dt>
+                        <dd>Buttons and labels are translated, with right-to-left layouts.</dd>
+                        <dt><a href="docs/builder.html">Visual builder</a></dt>
+                        <dd>Pick elements on the page and copy the steps into your code.</dd>
+                    </dl>
+                </div>
+                <div>
+                    <h3>Holds up in production</h3>
+                    <dl>
+                        <dt><a href="docs/tours.html#wait-for-elements">Late elements</a></dt>
+                        <dd>Wait for content that is still loading, or skip the step.</dd>
+                        <dt><a href="docs/testing.html#command-line">Checks in CI</a></dt>
+                        <dd>One command finds steps that no longer match an element.</dd>
+                        <dt><a href="docs/analytics.html">Analytics</a></dt>
+                        <dd>See views, time per step and where people drop off.</dd>
+                        <dt><a href="docs/reference.html#accessibility">Accessibility</a></dt>
+                        <dd>Keyboard control, screen reader labels, reduced motion.</dd>
+                    </dl>
+                </div>
             </div>
         </div>
     </section>
@@ -278,31 +397,7 @@ onEvent: ({ type, stepId, stepDuration, reason }) => {
         </div>
     </section>
 
-    <section class="wrap section" aria-labeledby="more-title">
-        <div class="section-head">
-            <h2 id="more-title">For the moments between tours</h2>
-            <p>Separate files, so you only ship them if you use them.</p>
-        </div>
-        <dl class="addons">
-            <div>
-                <dt>Hints</dt>
-                <dd>Small beacons next to a feature. The user opens the explanation when they want it.</dd>
-                <dd><a href="playground.html#preset=hints">Try hints</a></dd>
-            </div>
-            <div>
-                <dt>Checklist</dt>
-                <dd>A list of first tasks that remembers what is done. Each task can start its own tour.</dd>
-                <dd><a href="playground.html#preset=checklist">Try the checklist</a></dd>
-            </div>
-            <div>
-                <dt>Visual builder</dt>
-                <dd>Pick elements on your page, write the text next to them, and copy the finished steps into your code.</dd>
-                <dd><a href="playground.html#preset=basic">Open it in the playground</a></dd>
-            </div>
-        </dl>
-    </section>
-
-    <section class="section section-tint" aria-label="Size, accessibility and browsers">
+    <section class="section" aria-label="Size, accessibility and browsers">
         <div class="wrap facts">
             <div>
                 <h2>What it weighs</h2>
@@ -326,13 +421,15 @@ onEvent: ({ type, stepId, stepDuration, reason }) => {
         </div>
     </section>
 
-    <section class="wrap section closing" aria-labeledby="compare-title">
-        <div>
-            <h2 id="compare-title">Is it the right one for you?</h2>
-            <p>Intro.js, Shepherd, Driver.js and React Joyride solve the same problem. The comparison sets out how they differ in license, size and features.</p>
+    <section class="section section-tint" aria-labeledby="compare-title">
+        <div class="wrap closing">
+            <div>
+                <h2 id="compare-title">Is it the right one for you?</h2>
+                <p>Intro.js, Shepherd, Driver.js and React Joyride solve the same problem. The comparison sets out how they differ in license, size and features.</p>
+            </div>
+            <ul class="link-list">
+                {{compareLinks}}
+            </ul>
         </div>
-        <ul class="link-list">
-            {{compareLinks}}
-        </ul>
     </section>
 </main>

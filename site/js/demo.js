@@ -5,12 +5,15 @@
     const app = window.DemoApp;
     const theme = document.getElementById('demo-theme');
     const locale = document.getElementById('demo-locale');
-    const startButton = document.getElementById('demo-start');
+    const stage = document.getElementById('demo-stage');
+    const poster = document.getElementById('demo-poster');
+    const restartButton = document.getElementById('demo-restart');
     const eventLine = document.getElementById('demo-event');
 
     // The library translates its own buttons. The words of a tour are yours.
     const TEXTS = {
         en: {
+            intro: ['Try it right here', 'Create a report in this sample app. The tour waits for you at each step.', 'Start the tour', '5 steps'],
             role: ['Who are you today?', 'Pick a role in the page itself. Editors get to create a report, viewers do not.'],
             create: ['Create a report', 'Click <b>New report</b>. There is no Next button here: the tour is waiting for you.'],
             save: ['Give it a name', 'Type anything and press <b>Create</b>.'],
@@ -19,6 +22,7 @@
             look: ['Now change the look', 'Switch the theme or the language. The tour follows while it is running.'],
         },
         pl: {
+            intro: ['Wypróbuj tutaj', 'Utwórz raport w tej przykładowej aplikacji. Przewodnik czeka na Ciebie na każdym kroku.', 'Rozpocznij', '5 kroków'],
             role: ['Kim dziś jesteś?', 'Wybierz rolę na stronie. Redaktor może utworzyć raport, czytelnik nie.'],
             create: ['Utwórz raport', 'Kliknij <b>Nowy raport</b>. Nie ma tu przycisku Dalej: przewodnik czeka na Ciebie.'],
             save: ['Nadaj mu nazwę', 'Wpisz cokolwiek i naciśnij <b>Utwórz</b>.'],
@@ -27,6 +31,7 @@
             look: ['Zmień wygląd', 'Przełącz motyw albo język. Przewodnik dostosuje się w trakcie.'],
         },
         es: {
+            intro: ['Pruébalo aquí', 'Crea un informe en esta aplicación de ejemplo. El tour te espera en cada paso.', 'Iniciar el tour', '5 pasos'],
             role: ['¿Quién eres hoy?', 'Elige un rol en la propia página. El editor puede crear un informe; el lector, no.'],
             create: ['Crea un informe', 'Haz clic en <b>Nuevo informe</b>. Aquí no hay botón Siguiente: el tour te espera.'],
             save: ['Ponle un nombre', 'Escribe lo que quieras y pulsa <b>Crear</b>.'],
@@ -35,6 +40,7 @@
             look: ['Cambia el aspecto', 'Cambia el tema o el idioma. El tour se adapta sobre la marcha.'],
         },
         ar: {
+            intro: ['جرّبها هنا', 'أنشئ تقريرًا في هذا التطبيق التجريبي. تنتظرك الجولة عند كل خطوة.', 'ابدأ الجولة', '5 خطوات'],
             role: ['من أنت اليوم؟', 'اختر دورًا من الصفحة نفسها. يمكن للمحرر إنشاء تقرير، أما القارئ فلا.'],
             create: ['أنشئ تقريرًا', 'اضغط على <b>تقرير جديد</b>. لا يوجد زر «التالي» هنا: الجولة تنتظرك.'],
             save: ['اختر له اسمًا', 'اكتب أي شيء ثم اضغط على <b>إنشاء</b>.'],
@@ -87,21 +93,107 @@
         eventLine.textContent = parts.join(' · ');
     };
 
-    const tour = new window.GuideMeFast({ id: 'landing', ...look(), onEvent: showEvent });
+    // ------------------------------------------------------------------
+    // The still: what a step looks like, before anybody presses anything.
+    // ------------------------------------------------------------------
+
+    const drawPoster = () => {
+        if (!poster.parentNode) {
+            return;
+        }
+        const texts = TEXTS[locale.value].intro;
+        poster.querySelectorAll('[data-intro]').forEach((node) => {
+            node.textContent = texts[node.getAttribute('data-intro')];
+        });
+        poster.lang = locale.value;
+        poster.dir = locale.value === 'ar' ? 'rtl' : 'ltr';
+        poster.className = `demo-poster guidemefast-overlay guidemefast-theme-${theme.value}`;
+
+        const gap = 6;
+        const area = stage.getBoundingClientRect();
+        const target = document.getElementById('new-report').getBoundingClientRect();
+        const spot = poster.querySelector('.guidemefast-highlight');
+        const card = poster.querySelector('.demo-step');
+        const arrow = poster.querySelector('.guidemefast-arrow');
+        const left = target.left - area.left;
+        const top = target.top - area.top;
+        spot.style.width = `${target.width + 2 * gap}px`;
+        spot.style.height = `${target.height + 2 * gap}px`;
+        spot.style.transform = `translate(${left - gap}px, ${top - gap}px)`;
+
+        const center = left + target.width / 2;
+        const cardLeft = Math.max(12, Math.min(center - card.offsetWidth / 2, area.width - card.offsetWidth - 12));
+        const cardTop = top - card.offsetHeight - 22;
+        const above = cardTop >= 8;
+        card.style.left = `${cardLeft}px`;
+        card.style.top = `${above ? cardTop : top + target.height + 22}px`;
+        arrow.className = `guidemefast-arrow guidemefast-arrow-${above ? 'top' : 'bottom'}`;
+        arrow.style.left = `${center - cardLeft}px`;
+    };
+
+    const removePoster = () => {
+        if (poster.parentNode) {
+            poster.remove();
+            restartButton.hidden = false;
+        }
+    };
+
+    // ------------------------------------------------------------------
+    // The tour
+    // ------------------------------------------------------------------
+
+    const tour = new window.GuideMeFast({
+        id: 'landing',
+        ...look(),
+        onEvent: showEvent,
+        onComplete: () => checklist.complete('tour'),
+    });
 
     const applyLook = () => {
         app.setLocale(locale.value);
         app.setMode(theme.value === 'dark' ? 'dark' : 'light');
         tour.updateConfig(look());
+        drawPoster();
     };
 
-    startButton.addEventListener('click', () => {
-        // The last step lets the user press this button while the tour is open.
-        tour.stop();
+    const start = () => {
+        removePoster();
+        // The tour gives the focus back to this button when it ends.
+        restartButton.focus({ preventScroll: true });
         app.reset();
         applyLook();
         void tour.start(0);
+    };
+
+    // ------------------------------------------------------------------
+    // The checklist further down
+    // ------------------------------------------------------------------
+
+    const checklist = new window.GuideMeFastExtras.GuideMeFastChecklist({
+        id: 'landing',
+        container: '#first-steps',
+        title: 'Your first steps',
+        dismissible: false,
+        theme: 'auto',
+        items: [
+            { id: 'tour', title: 'Take the tour', description: 'Create a report in the demo', onClick: start, completeOn: 'manual' },
+            {
+                id: 'install',
+                title: 'Copy the install command',
+                description: 'npm install guidemefast',
+                onClick: () => document.getElementById('install-copy').click(),
+            },
+            { id: 'docs', title: 'Write your first step', description: 'Quick start in the docs', href: 'docs/reference.html#quick-start' },
+        ],
     });
+    checklist.mount();
+
+    document.getElementById('demo-start').addEventListener('click', start);
+    restartButton.addEventListener('click', start);
+    document.getElementById('install-copy').addEventListener('click', () => checklist.complete('install'));
+    // Visitors may also just use the app.
+    ['pointerdown', 'focusin'].forEach((type) => document.getElementById('app').addEventListener(type, removePoster));
+    window.addEventListener('resize', drawPoster);
 
     theme.addEventListener('change', applyLook);
     locale.addEventListener('change', applyLook);
