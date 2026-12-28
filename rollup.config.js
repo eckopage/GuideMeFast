@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import resolve from '@rollup/plugin-node-resolve';
 import terser from '@rollup/plugin-terser';
 import typescript from '@rollup/plugin-typescript';
 import { dts } from 'rollup-plugin-dts';
+import { buildLegacyCss } from './scripts/legacy-css.mjs';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 const banner = `/*! GuideMeFast v${pkg.version} | MIT License | ${pkg.homepage} */`;
@@ -84,6 +86,40 @@ const ts = () =>
         outputToFilesystem: false,
     });
 
+/** The stylesheet with fallbacks for Internet Explorer 11 (see scripts/legacy-css.mjs). */
+const legacyStyles = () => ({
+    name: 'legacy-styles',
+    transform(code, id) {
+        if (!id.endsWith('styles.css')) {
+            return null;
+        }
+        const overrides = new URL('./src/legacy/overrides.css', import.meta.url);
+        this.addWatchFile(fileURLToPath(overrides));
+        const css = buildLegacyCss(code, readFileSync(overrides, 'utf8'));
+        return { code: `export default ${JSON.stringify(minifyCss(css))};`, map: { mappings: '' } };
+    },
+});
+
+/**
+ * Give every module that mentions `Promise`, `Map` or `URL` (tslib's async helper too)
+ * a bundle-local version, instead of adding partial globals to the page.
+ */
+const localGlobals = () => ({
+    name: 'local-globals',
+    transform(code, id) {
+        if (/[\\/]src[\\/]legacy[\\/]/.test(id) || id.endsWith('.css')) {
+            return null;
+        }
+        const names = ['Promise', 'Map', 'URL'].filter((name) => new RegExp(`\\b${name}\\b`).test(code));
+        if (!names.length) {
+            return null;
+        }
+        const from = JSON.stringify(fileURLToPath(new URL('./src/legacy/ponyfills.ts', import.meta.url)));
+        const list = names.map((name) => `Local${name} as ${name}`).join(', ');
+        return { code: `import { ${list} } from ${from}; ${code}`, map: null };
+    },
+});
+
 const input = {
     index: 'src/index.ts',
     vanilla: 'src/vanilla.ts',
@@ -140,6 +176,36 @@ export default [
             sourcemap: true,
             banner,
             plugins: [terser({ ecma: 2019, compress: { passes: 3 }, mangle: { properties: { regex: privateNames() } }, format: { comments: /^!/ } })],
+        },
+    },
+
+    // CDN for Internet Explorer 11: opt-in, ES5, with the polyfills and CSS it needs.
+    {
+        input: 'src/legacy.ts',
+        onwarn,
+        plugins: [
+            legacyStyles(),
+            resolve(),
+            typescript({ tsconfig: './tsconfig.build.json', outputToFilesystem: false, target: 'ES5' }),
+            defineVersion(),
+            localGlobals(),
+        ],
+        output: {
+            file: 'dist/guidemefast.legacy.min.js',
+            format: 'iife',
+            name: 'GuideMeFast',
+            exports: 'default',
+            sourcemap: true,
+            banner,
+            plugins: [
+                terser({
+                    ecma: 5,
+                    compress: { passes: 3 },
+                    mangle: { properties: { regex: privateNames() } },
+                    // ASCII only: old intranet pages are often not served as UTF-8.
+                    format: { comments: /^!/, ascii_only: true },
+                }),
+            ],
         },
     },
 
