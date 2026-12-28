@@ -152,7 +152,6 @@
     "playwright-core": ">=1.40",
     "react": ">=16.8.0",
     "react-dom": ">=16.8.0",
-    "svelte": ">=3",
     "vue": ">=3"
   },
   "peerDependenciesMeta": {
@@ -175,9 +174,6 @@
       "optional": true
     },
     "react-dom": {
-      "optional": true
-    },
-    "svelte": {
       "optional": true
     },
     "vue": {
