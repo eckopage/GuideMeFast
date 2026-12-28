@@ -232,11 +232,17 @@ export default [
         },
     })),
 
-    // Type declarations, one bundle per entry point.
-    ...Object.keys(input).map((name) => ({
-        input: input[name],
+    // Type declarations. Built together, so that a tour made by one entry point is
+    // the same type in all the others.
+    {
+        input,
         external: (id) => external(id) || id.endsWith('.css'),
         plugins: [dts({ tsconfig: './tsconfig.build.json' })],
-        output: { file: `dist/${name}.d.ts`, format: 'es' },
-    })),
+        output: {
+            dir: 'dist',
+            format: 'es',
+            entryFileNames: '[name].d.ts',
+            chunkFileNames: 'shared/[name]-[hash].d.ts',
+        },
+    },
 ];
